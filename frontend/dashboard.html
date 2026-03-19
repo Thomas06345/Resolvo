@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resolvo - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Resolvo Dashboard</h1>
+        <nav>
+            <button id="logout-btn">Logout</button>
+        </nav>
+    </header>
+    <div class="container">
+        <h2 id="welcome-msg">Welcome, User</h2>
+        <div id="student-actions" style="display:none;">
+            <h3>Submit an Issue</h3>
+            <form id="issue-form">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="issue-title" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="issue-desc" required></textarea>
+                </div>
+                <button type="submit">Submit Issue</button>
+            </form>
+        </div>
+
+        <h3>Your Issues</h3>
+        <div id="issues-list">
+            <!-- Issues will be loaded here -->
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
