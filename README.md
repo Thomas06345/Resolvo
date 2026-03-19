@@ -1,52 +1,46 @@
-# Resolvo - Class-based Issue Resolution System
+# Resolvo - Campus Issue Management System
 
-Resolvo is a full-stack web application designed for class-based feedback and issue resolution. It automatically assigns issues to the relevant Faculty Advisor and provides a clear escalation path to HoD and Administration.
+Resolvo is a full-stack web application designed for campus issue management. It uses an MVC architecture on the backend and provides a clean, role-based dashboard for students and faculty.
 
 ## Features
-- **Structured ID Registration**: Automatically identifies users based on their student/faculty ID.
-- **Issue Submission**: Students can submit issues with titles and descriptions.
-- **Automated Assignment**: Issues are first assigned to the Faculty Advisor based on the student's department and section.
-- **Escalation Path**: Advisors can escalate unresolved issues to the HoD, who can further escalate them to the Administration.
-- **Issue Tracking**: Users can view the status (Pending, Resolved, Escalated) and history of their issues.
+- **Role-Based Access**:
+  - **Student**: Submit issues (Academic, Facility, Complaint) and track status.
+  - **Faculty Advisor**: View issues from their assigned class/department and resolve or escalate them.
+  - **HoD**: Handle escalated issues from their department.
+  - **Admin**: Final authority for resolving high-level campus issues.
+- **Issue Lifecycle**:
+  - **Status Tracking**: Pending → In Progress → Resolved.
+  - **Escalation Flow**: Faculty Advisor → HoD → Admin.
+- **Authentication**: Secure Signup and Login using JWT.
+- **MVC Pattern**: Backend logic separated into Models, Views (Routes), and Controllers.
 
 ## Tech Stack
-- **Frontend**: HTML, CSS, JavaScript (Fetch API)
-- **Backend**: Node.js, Express.js
-- **Database**: MongoDB (Mongoose)
-- **Authentication**: JWT, Bcrypt.js
+- **Frontend**: HTML, CSS, JavaScript (Fetch API).
+- **Backend**: Node.js, Express.js.
+- **Database**: MongoDB (Mongoose).
+- **Security**: Bcrypt.js (password hashing), JWT (token-based auth).
+
+## Folder Structure
+- `backend/`: Server logic, models, controllers, and routes.
+- `frontend/`: UI files (HTML, CSS, JS).
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js installed
-- MongoDB installed and running
+- Node.js installed.
+- MongoDB Atlas account or local MongoDB instance.
 
 ### Installation
 
-1. **Backend Setup**:
-   - Navigate to the `backend` folder:
-     ```bash
-     cd backend
-     ```
-   - Install dependencies:
-     ```bash
-     npm install
-     ```
-   - Configure environment variables in `.env`:
-     ```env
-     PORT=5000
-     MONGO_URI=mongodb://localhost:27017/resolvo
-     JWT_SECRET=your_jwt_secret_key
-     ```
-   - Start the server:
-     ```bash
-     node server.js
-     ```
+1.  **Backend Setup**:
+    - `cd backend`
+    - `npm install`
+    - Configure `.env` with your `PORT`, `MONGO_URI`, and `JWT_SECRET`.
+    - Start the server: `node server.js`.
 
-2. **Frontend Setup**:
-   - Simply open `frontend/index.html` in your browser.
-   - Or use a Live Server extension if using VS Code.
+2.  **Frontend Setup**:
+    - Open `frontend/index.html` in your browser.
 
 ## Usage
-- **Students**: Register with your department and section. Submit issues through the dashboard.
-- **Advisors/HoDs**: Log in to view issues assigned to you. You can either Resolve or Escalate them.
+- **Students**: Signup with your details (Department, Class, Batch). Submit an issue via the "Submit Issue" page.
+- **Faculty/Admin**: Log in to view issues assigned to your role. Use the dashboard to update status or escalate unresolved issues.

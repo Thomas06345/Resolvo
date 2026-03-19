@@ -5,6 +5,11 @@ const UserSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    username: {
+        type: String,
+        required: true,
+        unique: true,
+    },
     email: {
         type: String,
         required: true,
@@ -19,16 +24,15 @@ const UserSchema = new mongoose.Schema({
         enum: ['Student', 'Faculty Advisor', 'HoD', 'Admin'],
         default: 'Student',
     },
-    structuredId: {
-        type: String,
-        required: true,
-        unique: true,
-    },
     department: {
         type: String,
         required: true,
     },
-    section: {
+    class: {
+        type: String,
+        required: true,
+    },
+    batch: {
         type: String,
         required: true,
     }

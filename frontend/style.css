@@ -57,6 +57,54 @@ button:hover {
     font-weight: bold;
 }
 
+nav {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    padding: 10px;
+    background: #444;
+}
+
+nav a, nav button {
+    color: #fff;
+    text-decoration: none;
+    font-size: 16px;
+    background: none;
+    border: 1px solid #fff;
+    padding: 5px 10px;
+    border-radius: 4px;
+}
+
+nav a:hover, nav button:hover {
+    background: #666;
+}
+
 .pending { color: orange; }
 .resolved { color: green; }
 .escalated { color: red; }
+.in-progress { color: blue; }
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #ddd;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+}
+
+#welcome-msg {
+    font-weight: bold;
+    font-size: 1.2em;
+}
+
+.actions {
+    margin-top: 10px;
+    display: flex;
+    gap: 10px;
+}
+
+.actions button {
+    font-size: 12px;
+    padding: 5px 10px;
+}

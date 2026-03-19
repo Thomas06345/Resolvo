@@ -9,20 +9,20 @@ const IssueSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
-    student: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
+    category: {
+        type: String,
+        enum: ['Academic', 'Facility', 'Complaint'],
         required: true,
     },
     status: {
         type: String,
-        enum: ['Pending', 'Resolved', 'Escalated'],
+        enum: ['Pending', 'In Progress', 'Resolved'],
         default: 'Pending',
     },
-    currentLevel: {
-        type: String,
-        enum: ['Faculty Advisor', 'HoD', 'Admin'],
-        default: 'Faculty Advisor',
+    createdBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true,
     },
     assignedTo: {
         type: mongoose.Schema.Types.ObjectId,

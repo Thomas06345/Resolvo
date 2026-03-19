@@ -14,27 +14,18 @@
         </nav>
     </header>
     <div class="container">
-        <h2 id="welcome-msg">Welcome, User</h2>
-        <div id="student-actions" style="display:none;">
-            <h3>Submit an Issue</h3>
-            <form id="issue-form">
-                <div class="form-group">
-                    <label>Title</label>
-                    <input type="text" id="issue-title" required>
-                </div>
-                <div class="form-group">
-                    <label>Description</label>
-                    <textarea id="issue-desc" required></textarea>
-                </div>
-                <button type="submit">Submit Issue</button>
-            </form>
+        <div class="dashboard-header">
+            <span id="welcome-msg">Welcome, User</span>
+            <a href="submit-issue.html" id="submit-link" style="display:none;" class="button">Submit Issue</a>
         </div>
-
-        <h3>Your Issues</h3>
-        <div id="issues-list">
-            <!-- Issues will be loaded here -->
+        <div id="dashboard-section">
+            <h2 id="role-title">Issue Dashboard</h2>
+            <h3>Your Issues</h3>
+            <div id="issues-list">
+                <!-- Issues will be loaded here -->
+            </div>
         </div>
     </div>
-    <script src="app.js"></script>
+    <script src="dashboard.js"></script>
 </body>
 </html>
