@@ -1,46 +1,61 @@
 # Resolvo - Campus Issue Management System
 
-Resolvo is a full-stack web application designed for campus issue management. It uses an MVC architecture on the backend and provides a clean, role-based dashboard for students and faculty.
+Resolvo is a premium, full-stack campus issue management platform. It features a modern, role-based dashboard with a clean UI, dark mode, and a structured escalation process to ensure every student concern is addressed efficiently.
 
-## Features
-- **Role-Based Access**:
-  - **Student**: Submit issues (Academic, Facility, Complaint) and track status.
-  - **Faculty Advisor**: View issues from their assigned class/department and resolve or escalate them.
-  - **HoD**: Handle escalated issues from their department.
-  - **Admin**: Final authority for resolving high-level campus issues.
-- **Issue Lifecycle**:
-  - **Status Tracking**: Pending → In Progress → Resolved.
-  - **Escalation Flow**: Faculty Advisor → HoD → Admin.
-- **Authentication**: Secure Signup and Login using JWT.
-- **MVC Pattern**: Backend logic separated into Models, Views (Routes), and Controllers.
+## 🚀 Key Features
 
-## Tech Stack
-- **Frontend**: HTML, CSS, JavaScript (Fetch API).
+- **Modern UI/UX**: Professional design with glassmorphism, smooth animations, and a responsive sidebar.
+- **Role-Based Access Control**:
+  - **Student**: Submit issues (Academic, Facility, Complaint) and track live status.
+  - **Faculty Advisor**: Initial resolution and management of class-specific issues.
+  - **HoD (Head of Department)**: Oversight and escalation handling.
+  - **Admin**: Final authority for campus-wide resolution.
+- **Smart Escalation Flow**: Automated routing from Student → Faculty Advisor → HoD → Admin.
+- **Live Status Tracking**: Real-time updates (Pending, In Progress, Resolved).
+- **Security**: JWT-based authentication and Bcrypt password hashing.
+- **Dark Mode**: Toggleable dark/light themes for better user experience.
+- **MVC Architecture**: Clean and modular backend code structure.
+
+## 🛠️ Tech Stack
+
+- **Frontend**: HTML5, CSS3 (Custom Variables, Flexbox, Grid), JavaScript (ES6+).
 - **Backend**: Node.js, Express.js.
 - **Database**: MongoDB (Mongoose).
-- **Security**: Bcrypt.js (password hashing), JWT (token-based auth).
+- **Icons & Fonts**: FontAwesome, Google Fonts (Poppins).
 
-## Folder Structure
-- `backend/`: Server logic, models, controllers, and routes.
-- `frontend/`: UI files (HTML, CSS, JS).
+## 📂 Folder Structure
 
-## Getting Started
+- `backend/`: Server logic, MVC components (Models, Controllers, Routes).
+- `frontend/`: Modern UI assets and client-side logic.
+
+## 🏁 Getting Started
 
 ### Prerequisites
 - Node.js installed.
-- MongoDB Atlas account or local MongoDB instance.
+- MongoDB Atlas account.
 
-### Installation
+### Installation & Setup
 
-1.  **Backend Setup**:
-    - `cd backend`
-    - `npm install`
-    - Configure `.env` with your `PORT`, `MONGO_URI`, and `JWT_SECRET`.
-    - Start the server: `node server.js`.
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/mariaspatani/Resolvo.git
+   cd Resolvo
+   ```
 
-2.  **Frontend Setup**:
-    - Open `frontend/index.html` in your browser.
+2. **Backend Setup**:
+   - Navigate to the folder: `cd backend`
+   - Install dependencies: `npm install`
+   - Create a `.env` file (see `.env.example` for required variables).
+   - Start the server: `npm run dev` (for development with nodemon) or `npm start`.
 
-## Usage
-- **Students**: Signup with your details (Department, Class, Batch). Submit an issue via the "Submit Issue" page.
-- **Faculty/Admin**: Log in to view issues assigned to your role. Use the dashboard to update status or escalate unresolved issues.
+3. **Frontend Setup**:
+   - Simply open `frontend/index.html` in your preferred web browser.
+
+## 📖 Usage
+
+1. **Register**: Create an account with your specific role, department, and batch.
+2. **Submit**: Students can submit issues with categories and detailed descriptions.
+3. **Manage**: Faculty and Admins can view assigned issues on their dashboard to resolve or escalate them to higher authorities.
+
+---
+Built with ❤️ for a better campus experience.

@@ -4,39 +4,91 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resolvo - Submit Issue</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <h1>Resolvo</h1>
-        <nav>
-            <a href="dashboard.html">Dashboard</a>
-            <button id="logout-btn">Logout</button>
-        </nav>
-    </header>
-    <div class="container">
-        <div id="submit-section">
-            <h2>Submit a New Issue</h2>
-            <form id="issue-form">
-                <div class="form-group">
-                    <label>Title</label>
-                    <input type="text" id="issue-title" required>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>Resolvo</h1>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="dashboard.html" class="menu-item">
+                    <i class="fas fa-th-large"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="submit-issue.html" class="menu-item active" id="sidebar-submit-link">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Submit Issue</span>
+                </a>
+                <a href="dashboard.html" class="menu-item">
+                    <i class="fas fa-list-ul"></i>
+                    <span>My Issues</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="logout-btn" class="menu-item" style="color: #ef4444; margin: 0;">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="dashboard-header fade-in">
+                <div class="header-info">
+                    <h2>Submit Issue</h2>
+                    <p style="color: var(--text-muted); font-weight: 400;">Describe the problem you're facing.</p>
                 </div>
-                <div class="form-group">
-                    <label>Category</label>
-                    <select id="issue-category" required>
-                        <option value="Academic">Academic</option>
-                        <option value="Facility">Facility</option>
-                        <option value="Complaint">Complaint</option>
-                    </select>
+            </header>
+
+            <div class="fade-in" style="animation-delay: 0.1s; max-width: 800px; margin: 0 auto;">
+                <div class="auth-card" style="background: var(--white); backdrop-filter: none; border: 1px solid #e2e8f0; max-width: 100%;">
+                    <form id="issue-form">
+                        <div class="form-group">
+                            <label>Title</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-heading"></i>
+                                <input type="text" id="issue-title" placeholder="Short summary of the issue" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Category</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-tags"></i>
+                                <select id="issue-category" required style="padding-left: 2.5rem;">
+                                    <option value="" disabled selected>Select category</option>
+                                    <option value="Academic">Academic</option>
+                                    <option value="Facility">Facility</option>
+                                    <option value="Complaint">Complaint</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Description</label>
+                            <div class="input-wrapper" style="align-items: flex-start;">
+                                <i class="fas fa-align-left" style="top: 1rem;"></i>
+                                <textarea id="issue-desc" rows="6" placeholder="Provide detailed information about the issue..." required style="padding-left: 2.5rem;"></textarea>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                            <button type="submit" class="btn btn-primary">Submit Issue</button>
+                            <a href="dashboard.html" class="btn" style="text-align: center; text-decoration: none; background: #f1f5f9; color: var(--text-main);">Cancel</a>
+                        </div>
+                    </form>
                 </div>
-                <div class="form-group">
-                    <label>Description</label>
-                    <textarea id="issue-desc" rows="5" required></textarea>
-                </div>
-                <button type="submit">Submit Issue</button>
-            </form>
-        </div>
+            </div>
+        </main>
     </div>
     <script src="dashboard.js"></script>
 </body>
