@@ -81,20 +81,123 @@
                     <button class="btn btn-primary" id="edit-profile-btn">Edit Profile</button>
                 </div>
             </div>
+
+            <!-- Edit Profile Modal -->
+            <div id="edit-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center;">
+                <div class="auth-card" style="background: var(--white); backdrop-filter: none; border: 1px solid #e2e8f0; max-width: 500px;">
+                    <form id="edit-profile-form">
+                        <h2 style="margin-bottom: 1.5rem;">Edit Your Profile</h2>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="edit-name" class="input-wrapper" style="padding-left: 1rem;">
+                        </div>
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="edit-username" class="input-wrapper" style="padding-left: 1rem;">
+                        </div>
+                        <div class="form-group">
+                            <label>Department</label>
+                            <input type="text" id="edit-dept" class="input-wrapper" style="padding-left: 1rem;">
+                        </div>
+                        <div class="form-group">
+                            <label>Class/Year</label>
+                            <input type="text" id="edit-class" class="input-wrapper" style="padding-left: 1rem;">
+                        </div>
+                        <div class="form-group">
+                            <label>Batch</label>
+                            <input type="text" id="edit-batch" class="input-wrapper" style="padding-left: 1rem;">
+                        </div>
+                        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                            <button type="button" id="cancel-edit" class="btn" style="background: #f1f5f9; color: var(--text-main);">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </main>
     </div>
     <script src="dashboard.js"></script>
     <script>
         // Update profile info from localStorage
-        const profileUser = JSON.parse(localStorage.getItem('user'));
-        if (profileUser) {
-            document.getElementById('profile-name').innerText = profileUser.name;
-            document.getElementById('profile-role').innerText = profileUser.role;
-            document.getElementById('profile-username').innerText = `@${profileUser.username || 'user'}`;
-            document.getElementById('profile-dept').innerText = profileUser.department || 'N/A';
-            document.getElementById('profile-class').innerText = profileUser.class || 'N/A';
-            document.getElementById('profile-batch').innerText = profileUser.batch || 'N/A';
-        }
+        let profileUser = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+
+        const updateProfileUI = () => {
+            if (profileUser) {
+                document.getElementById('profile-name').innerText = profileUser.name;
+                document.getElementById('profile-role').innerText = profileUser.role;
+                document.getElementById('profile-username').innerText = `@${profileUser.username || 'user'}`;
+                document.getElementById('profile-dept').innerText = profileUser.department || 'N/A';
+                document.getElementById('profile-class').innerText = profileUser.class || 'N/A';
+                document.getElementById('profile-batch').innerText = profileUser.batch || 'N/A';
+            }
+        };
+
+        updateProfileUI();
+
+        // Modal Logic
+        const modal = document.getElementById('edit-modal');
+        const editBtn = document.getElementById('edit-profile-btn');
+        const cancelBtn = document.getElementById('cancel-edit');
+        const editForm = document.getElementById('edit-profile-form');
+
+        editBtn.addEventListener('click', () => {
+            document.getElementById('edit-name').value = profileUser.name || '';
+            document.getElementById('edit-username').value = profileUser.username || '';
+            document.getElementById('edit-dept').value = profileUser.department || '';
+            document.getElementById('edit-class').value = profileUser.class || '';
+            document.getElementById('edit-batch').value = profileUser.batch || '';
+            modal.style.display = 'flex';
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+
+        editForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = editForm.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Saving...';
+
+            const updatedData = {
+                name: document.getElementById('edit-name').value,
+                username: document.getElementById('edit-username').value,
+                department: document.getElementById('edit-dept').value,
+                class: document.getElementById('edit-class').value,
+                batch: document.getElementById('edit-batch').value
+            };
+
+            try {
+                const res = await fetch('http://localhost:5000/api/users/profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-auth-token': token
+                    },
+                    body: JSON.stringify(updatedData)
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    // Update local storage and UI
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    profileUser = data.user;
+                    updateProfileUI();
+                    modal.style.display = 'none';
+                    alert('Profile updated successfully!');
+                } else {
+                    alert(data.msg || 'Failed to update profile');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('An error occurred while updating profile.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Save Changes';
+            }
+        });
     </script>
 </body>
 </html>

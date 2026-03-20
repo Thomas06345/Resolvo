@@ -19,7 +19,19 @@ exports.register = async (req, res) => {
         const payload = { user: { id: user.id, role: user.role } };
         jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '24h' }, (err, token) => {
             if (err) throw err;
-            res.json({ token, user: { id: user.id, name: user.name, role: user.role } });
+            res.json({ 
+                token, 
+                user: { 
+                    id: user.id, 
+                    name: user.name, 
+                    username: user.username,
+                    email: user.email,
+                    role: user.role,
+                    department: user.department,
+                    class: user.class,
+                    batch: user.batch
+                } 
+            });
         });
     } catch (err) {
         console.error(err.message);
@@ -37,10 +49,21 @@ exports.login = async (req, res) => {
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(400).json({ msg: 'Invalid Credentials' });
 
+        const userResponse = {
+            id: user.id,
+            name: user.name,
+            username: user.username,
+            email: user.email,
+            role: user.role,
+            department: user.department,
+            class: user.class,
+            batch: user.batch
+        };
+
         const payload = { user: { id: user.id, role: user.role } };
         jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '24h' }, (err, token) => {
             if (err) throw err;
-            res.json({ token, user: { id: user.id, name: user.name, role: user.role } });
+            res.json({ token, user: userResponse });
         });
     } catch (err) {
         console.error(err.message);
