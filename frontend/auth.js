@@ -47,16 +47,19 @@ if (document.getElementById('login-form')) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, password })
             });
+            
             const data = await res.json();
-            if (data.token) {
+            
+            if (res.ok && data.token) {
                 localStorage.setItem('token', data.token);
                 localStorage.setItem('user', JSON.stringify(data.user));
                 window.location.href = 'dashboard.html';
             } else {
-                alert(data.msg || 'Login failed');
+                alert(`Login Failed: ${data.msg || 'Unknown error'}`);
             }
         } catch (err) {
-            console.error(err);
+            console.error('Login Error:', err);
+            alert('Cannot connect to server. Please ensure your backend is running and environment variables are set on Vercel.');
         }
     });
 }
