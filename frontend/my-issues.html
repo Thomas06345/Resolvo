@@ -3,25 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resolvo - My Issues</title>
+    <title>My Issues | Resolvo</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <button class="mobile-menu-toggle"><i class="fas fa-bars"></i></button>
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-check-circle"></i> Resolvo</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
     <div class="app-container">
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <a href="dashboard.html" class="logo">Resolvo</a>
+                <a href="dashboard.html" class="logo">
+                    <i class="fas fa-check-circle"></i> Resolvo
+                </a>
             </div>
             <nav class="sidebar-menu">
-                <a href="dashboard.html" class="menu-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
-                <a href="submit-issue.html" class="menu-item"><i class="fas fa-plus-circle"></i><span>Submit Issue</span></a>
-                <a href="my-issues.html" class="menu-item active"><i class="fas fa-list-check"></i><span>My Issues</span></a>
-                <a href="profile.html" class="menu-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+                <a href="dashboard.html" class="menu-item">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
+                <a href="submit-issue.html" class="menu-item">
+                    <i class="fas fa-plus-circle"></i><span>Submit Issue</span>
+                </a>
+                <a href="my-issues.html" class="menu-item active">
+                    <i class="fas fa-list-check"></i><span>My Issues</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
             </nav>
             <div class="sidebar-footer">
-                <a href="#" id="logout-btn" class="menu-item"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
             </div>
         </aside>
 
@@ -31,25 +48,52 @@
             <header class="header">
                 <div class="header-title">
                     <h1>My Submitted Issues</h1>
-                    <p>Here is a list of all the issues you have submitted.</p>
+                    <p>Track the progress of your reported campus issues</p>
                 </div>
-                <div class="header-user">
-                    <button id="dark-mode-toggle" title="Toggle Dark Mode">
+                <div class="header-actions">
+                    <button id="dark-mode-toggle" title="Toggle Theme">
                         <i class="fas fa-moon"></i>
                     </button>
+                    <div class="user-profile">
+                        <div class="user-avatar" id="user-avatar-initials">U</div>
+                        <div class="user-info">
+                            <span class="name" id="user-name-display">User Name</span>
+                            <span class="role" id="user-role-display">Role</span>
+                        </div>
+                    </div>
                 </div>
             </header>
 
+            <!-- Filters (Optional, added for professional look) -->
+            <div class="section-header">
+                <h2 class="section-title">All Issues</h2>
+                <div style="display: flex; gap: 0.75rem;">
+                    <select class="form-control" style="width: auto; padding: 0.4rem 1rem; font-size: 0.85rem;">
+                        <option>All Status</option>
+                        <option>Pending</option>
+                        <option>In Progress</option>
+                        <option>Resolved</option>
+                    </select>
+                </div>
+            </div>
+
             <!-- Issues List -->
             <div id="my-issues-list" class="issue-list">
-                <!-- Your submitted issues will be loaded here -->
+                <!-- Issues will be loaded here -->
+                <div class="empty-state">
+                    <i class="fas fa-clipboard-list"></i>
+                    <p>You haven't reported any issues yet.</p>
+                    <a href="submit-issue.html" class="btn btn-primary" style="margin-top: 1.5rem; padding: 0.6rem 1.5rem; font-size: 0.9rem;">
+                        Submit Your First Issue
+                    </a>
+                </div>
             </div>
         </main>
     </div>
 
     <script src="dashboard.js"></script>
     <script>
-        // Load only the current user's issues
+        // Specific logic for My Issues page
         document.addEventListener('DOMContentLoaded', async () => {
             const list = document.getElementById('my-issues-list');
             if (!list) return;
@@ -63,26 +107,42 @@
                     headers: { 'x-auth-token': token }
                 });
                 const allIssues = await res.json();
-                const myIssues = allIssues.filter(issue => issue.createdBy._id === user.id);
-
-                list.innerHTML = '';
-                if (myIssues.length === 0) {
-                    list.innerHTML = '<div class="card" style="text-align: center; padding: 3rem;"><p>You have not submitted any issues yet.</p></div>';
-                    return;
-                }
-
-                myIssues.forEach(issue => {
-                    // Re-use the issue card rendering logic from dashboard.js if possible
-                    // For simplicity, here's a basic render:
-                    const card = document.createElement('div');
-                    card.className = 'card';
-                    card.innerHTML = `<h4>${issue.title}</h4><p>${issue.description}</p><p>Status: ${issue.status}</p>`;
-                    list.appendChild(card);
+                
+                // Filter issues created by the current user
+                const myIssues = allIssues.filter(issue => {
+                    const creatorId = typeof issue.createdBy === 'object' ? issue.createdBy._id : issue.createdBy;
+                    return creatorId === user.id;
                 });
 
+                if (myIssues.length > 0) {
+                    list.innerHTML = '';
+                    myIssues.forEach(issue => {
+                        const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                        const row = document.createElement('div');
+                        row.className = 'issue-row';
+                        row.innerHTML = `
+                            <div class="issue-icon">
+                                <i class="fas fa-file-alt"></i>
+                            </div>
+                            <div class="issue-content">
+                                <h4>${issue.title}</h4>
+                                <div class="issue-meta">
+                                    <span><i class="fas fa-tag"></i> ${issue.category}</span>
+                                    <span><i class="fas fa-calendar"></i> ${new Date(issue.createdAt).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="badge badge-${statusClass}">${issue.status}</span>
+                            </div>
+                            <div class="issue-time">
+                                ${new Date(issue.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </div>
+                        `;
+                        list.appendChild(row);
+                    });
+                }
             } catch (err) {
-                console.error('Failed to load your issues', err);
-                list.innerHTML = '<div class="card" style="text-align: center; padding: 3rem;"><p>Could not load your issues.</p></div>';
+                console.error('Failed to load my issues', err);
             }
         });
     </script>

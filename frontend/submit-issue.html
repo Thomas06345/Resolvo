@@ -3,25 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resolvo - Submit Issue</title>
+    <title>Submit Issue | Resolvo</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <button class="mobile-menu-toggle"><i class="fas fa-bars"></i></button>
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-check-circle"></i> Resolvo</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
     <div class="app-container">
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <a href="dashboard.html" class="logo">Resolvo</a>
+                <a href="dashboard.html" class="logo">
+                    <i class="fas fa-check-circle"></i> Resolvo
+                </a>
             </div>
             <nav class="sidebar-menu">
-                <a href="dashboard.html" class="menu-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
-                <a href="submit-issue.html" class="menu-item active"><i class="fas fa-plus-circle"></i><span>Submit Issue</span></a>
-                <a href="my-issues.html" class="menu-item"><i class="fas fa-list-check"></i><span>My Issues</span></a>
-                <a href="profile.html" class="menu-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+                <a href="dashboard.html" class="menu-item">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
+                <a href="submit-issue.html" class="menu-item active">
+                    <i class="fas fa-plus-circle"></i><span>Submit Issue</span>
+                </a>
+                <a href="my-issues.html" class="menu-item">
+                    <i class="fas fa-list-check"></i><span>My Issues</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
             </nav>
             <div class="sidebar-footer">
-                <a href="#" id="logout-btn" class="menu-item"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
             </div>
         </aside>
 
@@ -30,45 +47,57 @@
             <!-- Header -->
             <header class="header">
                 <div class="header-title">
-                    <h1>Submit a New Issue</h1>
-                    <p>Describe the problem you're facing in detail.</p>
+                    <h1>Submit New Issue</h1>
+                    <p>Tell us what's happening, we're here to help</p>
                 </div>
-                <div class="header-user">
-                    <button id="dark-mode-toggle" title="Toggle Dark Mode">
+                <div class="header-actions">
+                    <button id="dark-mode-toggle" title="Toggle Theme">
                         <i class="fas fa-moon"></i>
                     </button>
+                    <div class="user-profile">
+                        <div class="user-avatar" id="user-avatar-initials">U</div>
+                        <div class="user-info">
+                            <span class="name" id="user-name-display">User Name</span>
+                            <span class="role" id="user-role-display">Role</span>
+                        </div>
+                    </div>
                 </div>
             </header>
 
-            <!-- Form -->
-            <div class="form-container">
-                <div class="card">
-                    <form id="issue-form">
-                        <div class="form-group">
-                            <label for="issue-title">Title</label>
-                            <input type="text" id="issue-title" class="form-input" placeholder="e.g., Projector not working in Room 301" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="issue-category">Category</label>
-                            <select id="issue-category" class="form-select" required>
-                                <option value="" disabled selected>Select a category</option>
-                                <option value="Academic">Academic</option>
-                                <option value="Infrastructure">Infrastructure</option>
-                                <option value="Hostel">Hostel</option>
-                                <option value="Library">Library</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="issue-desc">Description</label>
-                            <textarea id="issue-desc" class="form-textarea" placeholder="Provide a detailed description of the issue..." required></textarea>
-                        </div>
-                        <div class="form-actions">
-                            <button type="submit" class="btn btn-primary">Submit Issue</button>
-                            <button type="button" class="btn btn-secondary" onclick="window.location.href='dashboard.html'">Cancel</button>
-                        </div>
-                    </form>
-                </div>
+            <!-- Submit Form Card -->
+            <div class="form-card">
+                <form id="issue-form">
+                    <div class="form-group">
+                        <label for="issue-title">Issue Title</label>
+                        <input type="text" id="issue-title" class="form-control" placeholder="Brief summary of the problem" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="issue-category">Category</label>
+                        <select id="issue-category" class="form-control" required>
+                            <option value="" disabled selected>Select a category</option>
+                            <option value="Academic">Academic</option>
+                            <option value="Infrastructure">Infrastructure</option>
+                            <option value="Hostel">Hostel</option>
+                            <option value="Library">Library</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="issue-desc">Description</label>
+                        <textarea id="issue-desc" class="form-control" placeholder="Provide detailed information so we can resolve it faster..." required></textarea>
+                    </div>
+
+                    <div style="display: flex; gap: 1rem; margin-top: 2.5rem;">
+                        <button type="submit" class="btn btn-primary" style="flex: 2; justify-content: center;">
+                            Submit Issue <i class="fas fa-paper-plane"></i>
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="window.location.href='dashboard.html'" style="flex: 1; justify-content: center;">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
             </div>
         </main>
     </div>

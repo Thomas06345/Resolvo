@@ -3,42 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resolvo - Sign Up</title>
+    <title>Create Account | Resolvo</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="auth-page">
     <div class="auth-container">
-        <div class="card auth-card">
-            <div class="sidebar-header" style="padding-bottom: var(--spacing-4)">
-                 <a href="#" class="logo" style="color: var(--text-primary)">Resolvo</a>
+        <div class="form-card auth-card" style="max-width: 500px;">
+            <div class="sidebar-header" style="text-align: center; margin-bottom: 2rem;">
+                <div class="logo" style="color: var(--primary-indigo); justify-content: center; font-size: 2.25rem;">
+                    <i class="fas fa-check-circle"></i> Resolvo
+                </div>
             </div>
-            <p style="text-align: center; color: var(--text-secondary); margin-bottom: var(--spacing-5);">
-                Create your account to get started.
-            </p>
-            <form id="signup-form">
+            
+            <div style="text-align: center; margin-bottom: 2.5rem;">
+                <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Create Account</h2>
+                <p style="color: var(--text-secondary);">Join your campus issue resolution platform</p>
+            </div>
+
+            <form id="register-form">
                 <div class="form-group">
-                    <label for="signup-name">Full Name</label>
-                    <input type="text" id="signup-name" class="form-input" placeholder="John Doe" required>
+                    <label for="reg-name">Full Name</label>
+                    <input type="text" id="reg-name" class="form-control" placeholder="John Doe" required>
                 </div>
-                <div class="form-group">
-                    <label for="signup-email">Email Address</label>
-                    <input type="email" id="signup-email" class="form-input" placeholder="name@example.com" required>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="reg-email">Email Address</label>
+                        <input type="email" id="reg-email" class="form-control" placeholder="name@college.edu" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password">Password</label>
+                        <input type="password" id="reg-password" class="form-control" placeholder="••••••••" required>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="signup-password">Password</label>
-                    <input type="password" id="signup-password" class="form-input" placeholder="••••••••" required>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="reg-role">Role</label>
+                        <select id="reg-role" class="form-control" required>
+                            <option value="Student">Student</option>
+                            <option value="Faculty">Faculty</option>
+                            <option value="Admin">Staff / Admin</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-dept">Department</label>
+                        <input type="text" id="reg-dept" class="form-control" placeholder="e.g. CSE" required>
+                    </div>
                 </div>
-                <div class="form-actions" style="flex-direction: column;">
-                    <button type="submit" class="btn btn-primary">Create Account</button>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="reg-class">Class / Section</label>
+                        <input type="text" id="reg-class" class="form-control" placeholder="e.g. 3rd Year A" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-batch">Batch</label>
+                        <input type="text" id="reg-batch" class="form-control" placeholder="e.g. 2021-25" required>
+                    </div>
                 </div>
+                
+                <input type="hidden" id="reg-username" value=""> <!-- Username handled as email or generated if needed -->
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+                    Create Account <i class="fas fa-user-plus"></i>
+                </button>
             </form>
-            <div style="text-align: center; margin-top: var(--spacing-4);">
-                <p style="color: var(--text-secondary);">
-                    Already have an account? <a href="index.html" style="color: var(--color-primary); font-weight: 600;">Login</a>
+
+            <div style="text-align: center; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--border-color);">
+                <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                    Already have an account? <a href="index.html" style="color: var(--primary-indigo); font-weight: 600;">Log in instead</a>
                 </p>
             </div>
         </div>
     </div>
     <script src="auth.js"></script>
+    <script>
+        // Sync username with email for simple login
+        document.getElementById('reg-email').addEventListener('input', (e) => {
+            document.getElementById('reg-username').value = e.target.value;
+        });
+    </script>
 </body>
 </html>

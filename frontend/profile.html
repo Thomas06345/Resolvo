@@ -3,25 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resolvo - Profile</title>
+    <title>Profile | Resolvo</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <button class="mobile-menu-toggle"><i class="fas fa-bars"></i></button>
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-check-circle"></i> Resolvo</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
     <div class="app-container">
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <a href="dashboard.html" class="logo">Resolvo</a>
+                <a href="dashboard.html" class="logo">
+                    <i class="fas fa-check-circle"></i> Resolvo
+                </a>
             </div>
             <nav class="sidebar-menu">
-                <a href="dashboard.html" class="menu-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
-                <a href="submit-issue.html" class="menu-item"><i class="fas fa-plus-circle"></i><span>Submit Issue</span></a>
-                <a href="my-issues.html" class="menu-item"><i class="fas fa-list-check"></i><span>My Issues</span></a>
-                <a href="profile.html" class="menu-item active"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+                <a href="dashboard.html" class="menu-item">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
+                <a href="submit-issue.html" class="menu-item">
+                    <i class="fas fa-plus-circle"></i><span>Submit Issue</span>
+                </a>
+                <a href="my-issues.html" class="menu-item">
+                    <i class="fas fa-list-check"></i><span>My Issues</span>
+                </a>
+                <a href="profile.html" class="menu-item active">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
             </nav>
             <div class="sidebar-footer">
-                <a href="#" id="logout-btn" class="menu-item"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
             </div>
         </aside>
 
@@ -31,42 +48,59 @@
             <header class="header">
                 <div class="header-title">
                     <h1>My Profile</h1>
-                    <p>View and manage your personal information.</p>
+                    <p>Manage your account settings and preferences</p>
                 </div>
-                <div class="header-user">
-                    <button id="dark-mode-toggle" title="Toggle Dark Mode">
+                <div class="header-actions">
+                    <button id="dark-mode-toggle" title="Toggle Theme">
                         <i class="fas fa-moon"></i>
                     </button>
+                    <div class="user-profile">
+                        <div class="user-avatar" id="user-avatar-initials-header">U</div>
+                        <div class="user-info">
+                            <span class="name" id="user-name-display-header">User Name</span>
+                            <span class="role" id="user-role-display-header">Role</span>
+                        </div>
+                    </div>
                 </div>
             </header>
 
             <!-- Profile Card -->
-            <div class="profile-card card">
-                <div class="profile-header">
-                    <img src="https://i.pravatar.cc/150?u=a042581f4e29026704d" alt="User Avatar" class="profile-avatar">
-                    <h2 id="profile-name" class="profile-name">Maria S Patani</h2>
-                    <span id="profile-role" class="profile-role">Student</span>
-                </div>
-                <div class="profile-details">
-                    <div class="detail-item">
-                        <strong>Email</strong>
-                        <span id="profile-email">maria.p@example.com</span>
+            <div class="profile-card">
+                <div class="profile-cover"></div>
+                <div class="profile-body">
+                    <div class="profile-avatar-large" id="profile-avatar-large">
+                        U
                     </div>
-                    <div class="detail-item">
-                        <strong>Department</strong>
-                        <span id="profile-department">Computer Science</span>
+                    <h2 class="profile-name-large" id="profile-name">Full Name</h2>
+                    <span class="profile-badge" id="profile-role">User Role</span>
+                    
+                    <div class="profile-info-grid">
+                        <div class="info-item">
+                            <label>Email Address</label>
+                            <span id="profile-email">name@college.edu</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Department</label>
+                            <span id="profile-dept">Computer Science</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Class / Section</label>
+                            <span id="profile-class">CSE-A</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Batch</label>
+                            <span id="profile-batch">2021-2025</span>
+                        </div>
                     </div>
-                    <div class="detail-item">
-                        <strong>Class</strong>
-                        <span id="profile-class">CSE-A</span>
+
+                    <div style="display: flex; gap: 1rem; justify-content: center;">
+                        <button class="btn btn-primary">
+                            <i class="fas fa-edit"></i> Edit Profile
+                        </button>
+                        <button class="btn btn-secondary">
+                            <i class="fas fa-key"></i> Change Password
+                        </button>
                     </div>
-                    <div class="detail-item">
-                        <strong>Batch</strong>
-                        <span id="profile-batch">2021-2025</span>
-                    </div>
-                </div>
-                 <div class="form-actions" style="justify-content: center;">
-                    <button class="btn btn-primary">Edit Profile</button>
                 </div>
             </div>
         </main>
@@ -74,17 +108,19 @@
 
     <script src="dashboard.js"></script>
     <script>
-        // Populate profile data from localStorage
         document.addEventListener('DOMContentLoaded', () => {
             const user = JSON.parse(localStorage.getItem('user'));
             if (user) {
+                // Large profile display
                 document.getElementById('profile-name').textContent = user.name || 'N/A';
                 document.getElementById('profile-role').textContent = user.role || 'N/A';
                 document.getElementById('profile-email').textContent = user.email || 'N/A';
-                // Add other fields if they exist in your user object
-                document.getElementById('profile-department').textContent = user.department || 'Not Set';
-                document.getElementById('profile-class').textContent = user.class || 'Not Set';
-                document.getElementById('profile-batch').textContent = user.batch || 'Not Set';
+                document.getElementById('profile-avatar-large').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
+                
+                // Set default values for missing profile info if they don't exist in user object
+                document.getElementById('profile-dept').textContent = user.department || 'Not specified';
+                document.getElementById('profile-class').textContent = user.class || 'Not specified';
+                document.getElementById('profile-batch').textContent = user.batch || 'Not specified';
             }
         });
     </script>
