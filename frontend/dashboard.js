@@ -23,6 +23,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const issueForm = document.getElementById('issue-form');
     if (issueForm) {
         issueForm.addEventListener('submit', handleIssueSubmit);
+        
+        // Add file selection listener for preview/visual feedback
+        const fileInput = document.getElementById('issue-proof');
+        if (fileInput) {
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    console.log(`File selected: ${file.name}`);
+                    // Could add a small preview here if desired
+                }
+            });
+        }
     }
     
     const logoutBtn = document.getElementById('logout-btn');
@@ -180,12 +192,30 @@ const handleIssueSubmit = async (e) => {
     const title = document.getElementById('issue-title').value;
     const category = document.getElementById('issue-category').value;
     const description = document.getElementById('issue-desc').value;
+    const proofFile = document.getElementById('issue-proof') ? document.getElementById('issue-proof').files[0] : null;
 
     try {
+        // Prepare data. If there is a file, use FormData.
+        // Otherwise use JSON (backward compatibility)
+        let body;
+        let headers = { 'x-auth-token': token };
+
+        if (proofFile) {
+            body = new FormData();
+            body.append('title', title);
+            body.append('category', category);
+            body.append('description', description);
+            body.append('proof', proofFile);
+            // No 'Content-Type' header here, fetch will set it for FormData
+        } else {
+            body = JSON.stringify({ title, description, category });
+            headers['Content-Type'] = 'application/json';
+        }
+
         const res = await fetch(`${API_URL}/issues`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
-            body: JSON.stringify({ title, description, category })
+            headers,
+            body
         });
         
         if (res.ok) {
