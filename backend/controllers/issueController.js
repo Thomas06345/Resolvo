@@ -10,9 +10,9 @@ exports.createIssue = async (req, res) => {
         const student = await User.findById(req.user.id);
         if (!student) return res.status(404).json({ msg: 'User not found' });
 
-        // Automatically assign to Faculty Advisor in the same department/class
+        // Automatically assign to Faculty in the same department/class
         const advisor = await User.findOne({
-            role: 'Faculty Advisor',
+            role: 'Faculty',
             department: student.department,
             class: student.class
         });
@@ -81,7 +81,7 @@ exports.escalateIssue = async (req, res) => {
         }
 
         let nextRole;
-        if (req.user.role === 'Faculty Advisor') {
+        if (req.user.role === 'Faculty') {
             nextRole = 'HoD';
         } else if (req.user.role === 'HoD') {
             nextRole = 'Admin';

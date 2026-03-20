@@ -141,6 +141,25 @@ const loadIssues = async () => {
             const statusClass = issue.status.toLowerCase().replace(' ', '-');
             const row = document.createElement('div');
             row.className = 'issue-row';
+            
+            // Action buttons for non-students
+            let actionButtons = '';
+            if (user.role !== 'Student' && issue.status !== 'Resolved') {
+                actionButtons = `
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-primary" onclick="updateIssueStatus('${issue._id}', 'In Progress')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--primary-indigo);">
+                            <i class="fas fa-spinner"></i>
+                        </button>
+                        <button class="btn btn-primary" onclick="updateIssueStatus('${issue._id}', 'Resolved')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-success);">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <button class="btn btn-primary" onclick="escalateIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-warning);">
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                    </div>
+                `;
+            }
+
             row.innerHTML = `
                 <div class="issue-icon">
                     <i class="fas fa-file-alt"></i>
@@ -152,8 +171,9 @@ const loadIssues = async () => {
                         <span><i class="fas fa-user"></i> ${issue.createdBy.name}</span>
                     </div>
                 </div>
-                <div>
+                <div style="display: flex; align-items: center; gap: 1rem;">
                     <span class="badge badge-${statusClass}">${issue.status}</span>
+                    ${actionButtons}
                 </div>
                 <div class="issue-time">
                     ${new Date(issue.createdAt).toLocaleDateString()}
@@ -231,5 +251,45 @@ const handleIssueSubmit = async (e) => {
         alert('A network error occurred. Please try again.');
         btn.disabled = false;
         btn.innerHTML = originalText;
+    }
+};
+
+// --- GLOBAL ACTIONS ---
+window.updateIssueStatus = async (id, status) => {
+    try {
+        const res = await fetch(`${API_URL}/issues/status/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'x-auth-token': token
+            },
+            body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+            loadIssues();
+        } else {
+            const data = await res.json();
+            alert(data.msg || 'Update failed');
+        }
+    } catch (err) {
+        console.error(err);
+    }
+};
+
+window.escalateIssue = async (id) => {
+    try {
+        const res = await fetch(`${API_URL}/issues/escalate/${id}`, {
+            method: 'PUT',
+            headers: { 'x-auth-token': token }
+        });
+        if (res.ok) {
+            alert('Issue escalated successfully!');
+            loadIssues();
+        } else {
+            const data = await res.json();
+            alert(data.msg || 'Escalation failed');
+        }
+    } catch (err) {
+        console.error(err);
     }
 };

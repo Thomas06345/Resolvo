@@ -4,10 +4,14 @@ const API_URL = '/api';
 if (document.getElementById('register-form')) {
     document.getElementById('register-form').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const email = document.getElementById('reg-email').value;
+        let username = document.getElementById('reg-username').value;
+        if (!username) username = email; // Fallback if hidden input wasn't synced
+
         const userData = {
             name: document.getElementById('reg-name').value,
-            username: document.getElementById('reg-username').value,
-            email: document.getElementById('reg-email').value,
+            username: username,
+            email: email,
             password: document.getElementById('reg-password').value,
             role: document.getElementById('reg-role').value,
             department: document.getElementById('reg-dept').value,
