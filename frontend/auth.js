@@ -5,8 +5,7 @@ if (document.getElementById('register-form')) {
     document.getElementById('register-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('reg-email').value;
-        let username = document.getElementById('reg-username').value;
-        if (!username) username = email; // Fallback if hidden input wasn't synced
+        const username = email; // Force username to be email for simplicity and consistency
 
         const userData = {
             name: document.getElementById('reg-name').value,
@@ -14,9 +13,9 @@ if (document.getElementById('register-form')) {
             email: email,
             password: document.getElementById('reg-password').value,
             role: document.getElementById('reg-role').value,
-            department: document.getElementById('reg-dept').value,
-            class: document.getElementById('reg-class').value,
-            batch: document.getElementById('reg-batch').value
+            department: document.getElementById('reg-dept').value || '',
+            class: document.getElementById('reg-class').value || '',
+            batch: document.getElementById('reg-batch').value || ''
         };
 
         try {
@@ -26,14 +25,15 @@ if (document.getElementById('register-form')) {
                 body: JSON.stringify(userData)
             });
             const data = await res.json();
-            if (data.token) {
+            if (res.ok) {
                 alert('Signup successful! Please login.');
                 window.location.href = 'index.html';
             } else {
-                alert(data.msg || 'Signup failed');
+                alert(`Signup failed: ${data.msg || 'Please try again'}`);
             }
         } catch (err) {
             console.error(err);
+            alert('Cannot connect to server. Please check your internet connection.');
         }
     });
 }

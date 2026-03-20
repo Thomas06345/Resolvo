@@ -111,16 +111,31 @@
         document.addEventListener('DOMContentLoaded', () => {
             const user = JSON.parse(localStorage.getItem('user'));
             if (user) {
+                console.log('Populating profile for user:', user);
                 // Large profile display
                 document.getElementById('profile-name').textContent = user.name || 'N/A';
                 document.getElementById('profile-role').textContent = user.role || 'N/A';
                 document.getElementById('profile-email').textContent = user.email || 'N/A';
                 document.getElementById('profile-avatar-large').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
                 
-                // Set default values for missing profile info if they don't exist in user object
+                // Detailed info - ensure these keys match what's in the user object
                 document.getElementById('profile-dept').textContent = user.department || 'Not specified';
                 document.getElementById('profile-class').textContent = user.class || 'Not specified';
                 document.getElementById('profile-batch').textContent = user.batch || 'Not specified';
+
+                // Update header as well if needed (though dashboard.js handles it, this ensures consistency)
+                if (document.getElementById('user-name-display-header')) {
+                    document.getElementById('user-name-display-header').textContent = user.name;
+                }
+                if (document.getElementById('user-role-display-header')) {
+                    document.getElementById('user-role-display-header').textContent = user.role;
+                }
+                if (document.getElementById('user-avatar-initials-header')) {
+                    document.getElementById('user-avatar-initials-header').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
+                }
+            } else {
+                console.error('No user found in localStorage');
+                window.location.href = 'index.html';
             }
         });
     </script>

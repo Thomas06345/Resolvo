@@ -26,15 +26,12 @@ const UserSchema = new mongoose.Schema({
     },
     department: {
         type: String,
-        required: true,
     },
     class: {
         type: String,
-        required: true,
     },
     batch: {
         type: String,
-        required: true,
     },
     structuredId: {
         type: String,
