@@ -51,13 +51,14 @@
                     <button id="dark-mode-toggle" title="Toggle Theme">
                         <i class="fas fa-moon"></i>
                     </button>
-                    <div class="user-profile">
+                    <a href="profile.html" class="user-profile">
                         <div class="user-avatar" id="user-avatar-initials">F</div>
                         <div class="user-info">
                             <span class="name" id="user-name-display">Faculty Name</span>
-                            <span class="role">Faculty Advisor</span>
+                            <span class="role" id="user-role-display">Faculty Advisor</span>
                         </div>
-                    </div>
+                        <i class="fas fa-chevron-down"></i>
+                    </a>
                 </div>
             </header>
 
@@ -131,10 +132,7 @@
 
             try {
                 const res = await fetch('/api/issues', { headers: { 'x-auth-token': token } });
-                const issues = await res.json();
-                
-                // Filter issues assigned to this faculty
-                const classIssues = issues.filter(i => i.assignedTo && (i.assignedTo._id === user.id || i.assignedTo === user.id));
+                const classIssues = await res.json();
                 
                 const table = document.getElementById('faculty-issues-table');
                 table.innerHTML = '';
@@ -170,11 +168,7 @@
                 });
 
                 // Update stats
-                if (document.getElementById('stat-total')) document.getElementById('stat-total').innerText = classIssues.length;
-                if (document.getElementById('stat-pending')) document.getElementById('stat-pending').innerText = classIssues.filter(i => i.status === 'Pending').length;
-                if (document.getElementById('stat-in-progress')) document.getElementById('stat-in-progress').innerText = classIssues.filter(i => i.status === 'In Progress').length;
-                if (document.getElementById('stat-forwarded')) document.getElementById('stat-forwarded').innerText = classIssues.filter(i => i.status === 'Escalated').length;
-
+                updateStats(classIssues);
             } catch (err) {
                 console.error(err);
             }

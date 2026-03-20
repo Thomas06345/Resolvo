@@ -51,13 +51,14 @@
                     <button id="dark-mode-toggle" title="Toggle Theme">
                         <i class="fas fa-moon"></i>
                     </button>
-                    <div class="user-profile">
+                    <a href="profile.html" class="user-profile">
                         <div class="user-avatar" id="user-avatar-initials" style="background: var(--primary-purple);">H</div>
                         <div class="user-info">
                             <span class="name" id="user-name-display">HoD Name</span>
-                            <span class="role">Dept. Head</span>
+                            <span class="role" id="user-role-display">Dept. Head</span>
                         </div>
-                    </div>
+                        <i class="fas fa-chevron-down"></i>
+                    </a>
                 </div>
             </header>
 
@@ -114,11 +115,7 @@
 
             try {
                 const res = await fetch('/api/issues', { headers: { 'x-auth-token': token } });
-                const issues = await res.json();
-                
-                // Issues in this HoD's department that are assigned to them or escalated
-                const deptIssues = issues.filter(i => i.createdBy && i.createdBy.department === user.department);
-                const forwardedIssues = deptIssues.filter(i => i.status === 'Escalated' || (i.assignedTo && (i.assignedTo._id === user.id || i.assignedTo === user.id)));
+                const forwardedIssues = await res.json();
                 
                 const list = document.getElementById('hod-forwarded-list');
                 list.innerHTML = '';
@@ -151,10 +148,7 @@
                 }
 
                 // Update stats
-                if (document.getElementById('stat-dept-total')) document.getElementById('stat-dept-total').innerText = deptIssues.length;
-                if (document.getElementById('stat-forwarded-to-me')) document.getElementById('stat-forwarded-to-me').innerText = forwardedIssues.length;
-                if (document.getElementById('stat-dept-resolved')) document.getElementById('stat-dept-resolved').innerText = deptIssues.filter(i => i.status === 'Resolved').length;
-
+                updateStats(forwardedIssues);
             } catch (err) {
                 console.error(err);
             }

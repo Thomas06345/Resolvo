@@ -106,32 +106,37 @@ const initSidebar = () => {
             }
         });
     }
+
+    // Dynamic sidebar links based on role
+    const dashboardLinks = document.querySelectorAll('a[href="dashboard.html"]');
+    dashboardLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (user) redirectByRole(user.role);
+        });
+    });
 };
 
 const populateUserInfo = () => {
     if (!user) return;
     
-    // Header displays
+    // Selectors
     const nameDisplay = document.getElementById('user-name-display');
-    const nameDisplayHeader = document.getElementById('user-name-display-header');
     const roleDisplay = document.getElementById('user-role-display');
-    const roleDisplayHeader = document.getElementById('user-role-display-header');
     const initialsDisplay = document.getElementById('user-avatar-initials');
-    const initialsDisplayHeader = document.getElementById('user-avatar-initials-header');
     const welcomeMsg = document.getElementById('welcome-msg');
     const roleTitle = document.getElementById('role-title');
 
-    const initials = user.name ? user.name.charAt(0).toUpperCase() : 'U';
+    // Initials calculation
+    const initials = user.name ? user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) : 'U';
 
+    // Populate
     if (nameDisplay) nameDisplay.textContent = user.name;
-    if (nameDisplayHeader) nameDisplayHeader.textContent = user.name;
     if (roleDisplay) roleDisplay.textContent = user.role;
-    if (roleDisplayHeader) roleDisplayHeader.textContent = user.role;
     if (initialsDisplay) initialsDisplay.textContent = initials;
-    if (initialsDisplayHeader) initialsDisplayHeader.textContent = initials;
     if (welcomeMsg) welcomeMsg.textContent = `Welcome back, ${user.name.split(' ')[0]}!`;
     
-    // Dynamic Role Title handling
+    // Dynamic Role Title handling for generic pages
     if (roleTitle && !currentPath.includes('dashboard')) { 
         roleTitle.textContent = `${user.role} Dashboard`;
     }
@@ -213,20 +218,29 @@ const loadIssues = async () => {
 };
 
 const updateStats = (issues = []) => {
-    // Only update if these IDs exist (standard dashboard stats)
-    if (!document.getElementById('stat-total')) return;
-
     const stats = {
         total: issues.length,
         pending: issues.filter(i => i.status === 'Pending').length,
         inProgress: issues.filter(i => i.status === 'In Progress').length,
-        resolved: issues.filter(i => i.status === 'Resolved').length
+        resolved: issues.filter(i => i.status === 'Resolved').length,
+        forwarded: issues.filter(i => i.status === 'Escalated').length
     };
 
     if (document.getElementById('stat-total')) document.getElementById('stat-total').innerText = stats.total;
     if (document.getElementById('stat-pending')) document.getElementById('stat-pending').innerText = stats.pending;
     if (document.getElementById('stat-in-progress')) document.getElementById('stat-in-progress').innerText = stats.inProgress;
     if (document.getElementById('stat-resolved')) document.getElementById('stat-resolved').innerText = stats.resolved;
+    if (document.getElementById('stat-forwarded')) document.getElementById('stat-forwarded').innerText = stats.forwarded;
+    
+    // For Admin
+    if (document.getElementById('stat-total-issues')) document.getElementById('stat-total-issues').innerText = stats.total;
+    if (document.getElementById('stat-system-pending')) document.getElementById('stat-system-pending').innerText = stats.pending;
+    if (document.getElementById('stat-system-resolved')) document.getElementById('stat-system-resolved').innerText = stats.resolved;
+    
+    // For HoD
+    if (document.getElementById('stat-dept-total')) document.getElementById('stat-dept-total').innerText = stats.total;
+    if (document.getElementById('stat-forwarded-to-me')) document.getElementById('stat-forwarded-to-me').innerText = stats.forwarded;
+    if (document.getElementById('stat-dept-resolved')) document.getElementById('stat-dept-resolved').innerText = stats.resolved;
 };
 
 const handleIssueSubmit = async (e) => {
@@ -294,7 +308,11 @@ window.updateIssueStatus = async (id, status) => {
             body: JSON.stringify({ status })
         });
         if (res.ok) {
-            loadIssues();
+            if (document.getElementById('issues-list')) {
+                loadIssues();
+            } else {
+                location.reload();
+            }
         } else {
             const data = await res.json();
             alert(data.msg || 'Update failed');
@@ -312,7 +330,11 @@ window.escalateIssue = async (id) => {
         });
         if (res.ok) {
             alert('Issue escalated successfully!');
-            loadIssues();
+            if (document.getElementById('issues-list')) {
+                loadIssues();
+            } else {
+                location.reload();
+            }
         } else {
             const data = await res.json();
             alert(data.msg || 'Escalation failed');

@@ -54,13 +54,14 @@
                     <button id="dark-mode-toggle" title="Toggle Theme">
                         <i class="fas fa-sun"></i>
                     </button>
-                    <div class="user-profile dark-admin-card">
-                        <div class="user-avatar" style="background: #111827;">A</div>
+                    <a href="profile.html" class="user-profile dark-admin-card">
+                        <div class="user-avatar" id="user-avatar-initials" style="background: #111827;">A</div>
                         <div class="user-info">
                             <span class="name" id="user-name-display">Admin Name</span>
-                            <span class="role">Super Admin</span>
+                            <span class="role" id="user-role-display">Super Admin</span>
                         </div>
-                    </div>
+                        <i class="fas fa-chevron-down"></i>
+                    </a>
                 </div>
             </header>
 
@@ -160,11 +161,8 @@
                 });
 
                 // Update stats
+                updateStats(issues);
                 if (document.getElementById('stat-total-users')) document.getElementById('stat-total-users').innerText = allUsers.length;
-                if (document.getElementById('stat-total-issues')) document.getElementById('stat-total-issues').innerText = issues.length;
-                if (document.getElementById('stat-system-pending')) document.getElementById('stat-system-pending').innerText = issues.filter(i => i.status === 'Pending').length;
-                if (document.getElementById('stat-system-resolved')) document.getElementById('stat-system-resolved').innerText = issues.filter(i => i.status === 'Resolved').length;
-
             } catch (err) {
                 console.error(err);
             }

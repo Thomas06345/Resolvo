@@ -40,6 +40,31 @@ exports.getIssues = async (req, res) => {
         let issues;
         if (req.user.role === 'Student') {
             issues = await Issue.find({ createdBy: req.user.id }).populate('assignedTo', 'name role');
+        } else if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
+            const faculty = await User.findById(req.user.id);
+            issues = await Issue.find({
+                $or: [
+                    { assignedTo: req.user.id },
+                    { 
+                        status: { $in: ['Pending', 'In Progress'] },
+                        // Find issues from students in same dept and class
+                        createdBy: { $in: await User.find({ department: faculty.department, class: faculty.class }).distinct('_id') }
+                    }
+                ]
+            }).populate('createdBy', 'name username class batch');
+        } else if (req.user.role === 'HoD') {
+            const hod = await User.findById(req.user.id);
+            issues = await Issue.find({
+                $or: [
+                    { assignedTo: req.user.id },
+                    { 
+                        status: 'Escalated',
+                        createdBy: { $in: await User.find({ department: hod.department }).distinct('_id') }
+                    }
+                ]
+            }).populate('createdBy', 'name username class batch');
+        } else if (req.user.role === 'Admin') {
+            issues = await Issue.find().populate('createdBy', 'name username class batch');
         } else {
             issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'name username class batch');
         }
@@ -56,12 +81,31 @@ exports.updateStatus = async (req, res) => {
         let issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 
-        if (issue.assignedTo.toString() !== req.user.id) {
-            return res.status(401).json({ msg: 'Not authorized' });
+        const creator = await User.findById(issue.createdBy);
+
+        // Authorization logic
+        let isAuthorized = false;
+        if (req.user.role === 'Admin') {
+            isAuthorized = true;
+        } else if (req.user.role === 'HoD' && creator.department === req.user.department) {
+            isAuthorized = true;
+        } else if ((req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') && 
+                   (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (creator.department === req.user.department && creator.class === req.user.class))) {
+            isAuthorized = true;
+        } else if (req.user.role === 'Student' && issue.createdBy.toString() === req.user.id) {
+            isAuthorized = true;
+        }
+
+        if (!isAuthorized) {
+            return res.status(401).json({ msg: 'Not authorized to update this issue' });
         }
 
         issue.status = status;
         issue.history.push({ action: `Status changed to ${status}`, actor: req.user.id });
+
+        if (status === 'Resolved') {
+            issue.assignedTo = null;
+        }
 
         await issue.save();
         res.json(issue);
@@ -76,12 +120,25 @@ exports.escalateIssue = async (req, res) => {
         let issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 
-        if (issue.assignedTo.toString() !== req.user.id) {
-            return res.status(401).json({ msg: 'Not authorized' });
+        const creator = await User.findById(issue.createdBy);
+
+        // Authorization check for escalation
+        let isAuthorized = false;
+        if (req.user.role === 'Admin') {
+            isAuthorized = true;
+        } else if (req.user.role === 'HoD' && creator.department === req.user.department) {
+            isAuthorized = true;
+        } else if ((req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') && 
+                   (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (creator.department === req.user.department && creator.class === req.user.class))) {
+            isAuthorized = true;
+        }
+
+        if (!isAuthorized) {
+            return res.status(401).json({ msg: 'Not authorized to escalate this issue' });
         }
 
         let nextRole;
-        if (req.user.role === 'Faculty') {
+        if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
             nextRole = 'HoD';
         } else if (req.user.role === 'HoD') {
             nextRole = 'Admin';
@@ -89,14 +146,13 @@ exports.escalateIssue = async (req, res) => {
             return res.status(400).json({ msg: 'Cannot escalate further' });
         }
 
-        const creator = await User.findById(issue.createdBy);
         const nextUser = await User.findOne({
             role: nextRole,
             department: creator.department
         });
 
         issue.assignedTo = nextUser ? nextUser.id : null;
-        issue.status = 'In Progress';
+        issue.status = 'Escalated';
         issue.history.push({ action: `Escalated to ${nextRole}`, actor: req.user.id });
 
         await issue.save();
