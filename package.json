@@ -2,8 +2,7 @@
   "name": "resolvo-root",
   "version": "1.0.0",
   "scripts": {
-    "install-backend": "cd backend && npm install",
-    "build": "cd backend && npm install"
+    "install-backend": "cd backend && npm install"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
