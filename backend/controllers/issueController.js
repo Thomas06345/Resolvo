@@ -2,7 +2,9 @@ const Issue = require('../models/Issue');
 const User = require('../models/User');
 
 exports.createIssue = async (req, res) => {
+    // If it's a file upload (multer), the body fields are still accessible via req.body
     const { title, description, category } = req.body;
+    const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
     try {
         const student = await User.findById(req.user.id);
@@ -19,6 +21,7 @@ exports.createIssue = async (req, res) => {
             title,
             description,
             category,
+            imageUrl,
             createdBy: req.user.id,
             assignedTo: advisor ? advisor.id : null,
             history: [{ action: 'Created', actor: req.user.id }]

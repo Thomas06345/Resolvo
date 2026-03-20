@@ -15,6 +15,7 @@ connectDB();
 // Init Middleware
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // Define Routes
 app.use('/api/auth', require('./routes/auth'));
@@ -24,6 +25,7 @@ app.use('/api/feedback', require('./routes/feedback'));
 
 // Serve static frontend files
 app.use(express.static(path.join(__dirname, '../frontend')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Handle frontend routing (send all other requests to index.html)
 app.get(/^(?!\/api).*/, (req, res) => {

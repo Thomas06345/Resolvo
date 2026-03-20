@@ -11,7 +11,7 @@ const IssueSchema = new mongoose.Schema({
     },
     category: {
         type: String,
-        enum: ['Academic', 'Facility', 'Complaint'],
+        enum: ['Academic', 'Infrastructure', 'Hostel', 'Library', 'Other'],
         required: true,
     },
     status: {

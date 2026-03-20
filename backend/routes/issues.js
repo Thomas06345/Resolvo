@@ -2,9 +2,22 @@ const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
 const issueController = require('../controllers/issueController');
+const multer = require('multer');
+const path = require('path');
+
+// Multer Config
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, 'uploads/');
+    },
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + path.extname(file.originalname));
+    }
+});
+const upload = multer({ storage });
 
 // Create an Issue
-router.post('/', auth, issueController.createIssue);
+router.post('/', auth, upload.single('proof'), issueController.createIssue);
 
 // Get all issues for the current user
 router.get('/', auth, issueController.getIssues);
