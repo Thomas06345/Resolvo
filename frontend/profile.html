@@ -94,10 +94,10 @@
                     </div>
 
                     <div style="display: flex; gap: 1rem; justify-content: center;">
-                        <button class="btn btn-primary">
+                        <button class="btn btn-primary" id="edit-profile-btn">
                             <i class="fas fa-edit"></i> Edit Profile
                         </button>
-                        <button class="btn btn-secondary">
+                        <button class="btn btn-secondary" id="change-password-btn">
                             <i class="fas fa-key"></i> Change Password
                         </button>
                     </div>
@@ -106,38 +106,188 @@
         </main>
     </div>
 
+    <!-- Edit Profile Modal -->
+    <div class="modal" id="edit-profile-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Edit Profile</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="edit-profile-form">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="edit-name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    <input type="text" id="edit-dept" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Class / Section</label>
+                    <input type="text" id="edit-class" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Batch</label>
+                    <input type="text" id="edit-batch" class="form-control">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div class="modal" id="change-password-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Change Password</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="change-password-form">
+                <div class="form-group">
+                    <label>Current Password</label>
+                    <input type="password" id="current-password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" id="new-password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Confirm New Password</label>
+                    <input type="password" id="confirm-password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Update Password</button>
+            </form>
+        </div>
+    </div>
+
     <script src="dashboard.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
             if (user) {
-                console.log('Populating profile for user:', user);
-                // Large profile display
-                document.getElementById('profile-name').textContent = user.name || 'N/A';
-                document.getElementById('profile-role').textContent = user.role || 'N/A';
-                document.getElementById('profile-email').textContent = user.email || 'N/A';
-                document.getElementById('profile-avatar-large').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
+                // Populate profile display
+                updateProfileUI(user);
                 
-                // Detailed info - ensure these keys match what's in the user object
-                document.getElementById('profile-dept').textContent = user.department || 'Not specified';
-                document.getElementById('profile-class').textContent = user.class || 'Not specified';
-                document.getElementById('profile-batch').textContent = user.batch || 'Not specified';
+                // --- Edit Profile Logic ---
+                const editModal = document.getElementById('edit-profile-modal');
+                const editBtn = document.getElementById('edit-profile-btn');
+                const editForm = document.getElementById('edit-profile-form');
 
-                // Update header as well if needed (though dashboard.js handles it, this ensures consistency)
-                if (document.getElementById('user-name-display-header')) {
-                    document.getElementById('user-name-display-header').textContent = user.name;
-                }
-                if (document.getElementById('user-role-display-header')) {
-                    document.getElementById('user-role-display-header').textContent = user.role;
-                }
-                if (document.getElementById('user-avatar-initials-header')) {
-                    document.getElementById('user-avatar-initials-header').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
-                }
+                editBtn.onclick = () => {
+                    document.getElementById('edit-name').value = user.name || '';
+                    document.getElementById('edit-dept').value = user.department || '';
+                    document.getElementById('edit-class').value = user.class || '';
+                    document.getElementById('edit-batch').value = user.batch || '';
+                    editModal.classList.add('active');
+                };
+
+                editForm.onsubmit = async (e) => {
+                    e.preventDefault();
+                    const updatedData = {
+                        name: document.getElementById('edit-name').value,
+                        department: document.getElementById('edit-dept').value,
+                        class: document.getElementById('edit-class').value,
+                        batch: document.getElementById('edit-batch').value
+                    };
+
+                    try {
+                        const res = await fetch('/api/users/profile', {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-auth-token': token
+                            },
+                            body: JSON.stringify(updatedData)
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                            localStorage.setItem('user', JSON.stringify(data.user));
+                            updateProfileUI(data.user);
+                            editModal.classList.remove('active');
+                            alert('Profile updated successfully');
+                        } else {
+                            alert(data.msg || 'Update failed');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Server error');
+                    }
+                };
+
+                // --- Change Password Logic ---
+                const passModal = document.getElementById('change-password-modal');
+                const passBtn = document.getElementById('change-password-btn');
+                const passForm = document.getElementById('change-password-form');
+
+                passBtn.onclick = () => passModal.classList.add('active');
+
+                passForm.onsubmit = async (e) => {
+                    e.preventDefault();
+                    const currentPassword = document.getElementById('current-password').value;
+                    const newPassword = document.getElementById('new-password').value;
+                    const confirmPassword = document.getElementById('confirm-password').value;
+
+                    if (newPassword !== confirmPassword) {
+                        return alert('Passwords do not match');
+                    }
+
+                    try {
+                        const res = await fetch('/api/users/change-password', {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-auth-token': token
+                            },
+                            body: JSON.stringify({ currentPassword, newPassword })
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                            passModal.classList.remove('active');
+                            passForm.reset();
+                            alert('Password changed successfully');
+                        } else {
+                            alert(data.msg || 'Change failed');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Server error');
+                    }
+                };
+
+                // Close modals
+                document.querySelectorAll('.close-modal').forEach(btn => {
+                    btn.onclick = () => {
+                        editModal.classList.remove('active');
+                        passModal.classList.remove('active');
+                    };
+                });
+
+                window.onclick = (event) => {
+                    if (event.target == editModal) editModal.classList.remove('active');
+                    if (event.target == passModal) passModal.classList.remove('active');
+                };
             } else {
-                console.error('No user found in localStorage');
                 window.location.href = 'index.html';
             }
         });
+
+        function updateProfileUI(user) {
+            document.getElementById('profile-name').textContent = user.name || 'N/A';
+            document.getElementById('profile-role').textContent = user.role || 'N/A';
+            document.getElementById('profile-email').textContent = user.email || 'N/A';
+            document.getElementById('profile-avatar-large').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
+            document.getElementById('profile-dept').textContent = user.department || 'Not specified';
+            document.getElementById('profile-class').textContent = user.class || 'Not specified';
+            document.getElementById('profile-batch').textContent = user.batch || 'Not specified';
+
+            if (document.getElementById('user-name-display-header')) {
+                document.getElementById('user-name-display-header').textContent = user.name;
+            }
+            if (document.getElementById('user-avatar-initials-header')) {
+                document.getElementById('user-avatar-initials-header').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
+            }
+        }
     </script>
 </body>
 </html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assigned Issues | Resolvo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="role-faculty">
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-check-circle"></i> Resolvo</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="faculty-dashboard.html" class="logo">
+                    <i class="fas fa-check-circle"></i> Resolvo
+                </a>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="faculty-dashboard.html" class="menu-item">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
+                <a href="assigned-issues.html" class="menu-item active">
+                    <i class="fas fa-tasks"></i><span>Assigned Issues</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-title">
+                    <h1>Assigned Issues</h1>
+                    <p>Track and manage issues assigned to your class</p>
+                </div>
+                <div class="header-actions">
+                    <button id="dark-mode-toggle" title="Toggle Theme">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar" id="user-avatar-initials">F</div>
+                        <div class="user-info">
+                            <span class="name" id="user-name-display">Faculty Name</span>
+                            <span class="role">Faculty Advisor</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Filters -->
+            <div class="section-header">
+                <h2 class="section-title">All Assigned Issues</h2>
+                <div class="search-bar" style="display: block;">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="issue-search" placeholder="Search by title, student, or status...">
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Student</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assigned-issues-table">
+                        <!-- Dynamic content -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
+            if (!user || user.role !== 'Faculty') return;
+
+            try {
+                const res = await fetch('/api/issues', { headers: { 'x-auth-token': token } });
+                const issues = await res.json();
+                
+                // Filter issues assigned to this faculty
+                const classIssues = issues.filter(i => i.assignedTo && (i.assignedTo._id === user.id || i.assignedTo === user.id));
+                
+                const table = document.getElementById('assigned-issues-table');
+                const searchInput = document.getElementById('issue-search');
+
+                const renderTable = (filteredIssues) => {
+                    table.innerHTML = '';
+                    if (filteredIssues.length === 0) {
+                        table.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 3rem; color: var(--text-secondary);">No issues found.</td></tr>';
+                        return;
+                    }
+
+                    filteredIssues.forEach(issue => {
+                        const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                        const row = document.createElement('tr');
+                        
+                        row.innerHTML = `
+                            <td>
+                                <div style="font-weight: 600;">${issue.title}</div>
+                            </td>
+                            <td>${issue.createdBy ? issue.createdBy.name : 'Unknown'}</td>
+                            <td><span class="badge" style="background: var(--bg-main); color: var(--text-secondary); border: 1px solid var(--border-color);">${issue.category}</span></td>
+                            <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn-icon" title="Mark In Progress" onclick="updateIssueStatus('${issue._id}', 'In Progress')"><i class="fas fa-play"></i></button>
+                                    <button class="btn-icon" title="Mark Resolved" onclick="updateIssueStatus('${issue._id}', 'Resolved')"><i class="fas fa-check"></i></button>
+                                    <button class="btn-icon" title="Forward to HoD" onclick="escalateIssue('${issue._id}')"><i class="fas fa-arrow-up"></i></button>
+                                </div>
+                            </td>
+                        `;
+                        table.appendChild(row);
+                    });
+                };
+
+                renderTable(classIssues);
+
+                searchInput.addEventListener('input', (e) => {
+                    const term = e.target.value.toLowerCase();
+                    const filtered = classIssues.filter(i => 
+                        i.title.toLowerCase().includes(term) || 
+                        (i.createdBy && i.createdBy.name.toLowerCase().includes(term)) ||
+                        i.status.toLowerCase().includes(term)
+                    );
+                    renderTable(filtered);
+                });
+
+            } catch (err) {
+                console.error(err);
+            }
+        });
+
+        async function updateIssueStatus(id, status) {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/issues/${id}/status`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-auth-token': token
+                    },
+                    body: JSON.stringify({ status })
+                });
+                if (res.ok) location.reload();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function escalateIssue(id) {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/issues/${id}/status`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-auth-token': token
+                    },
+                    body: JSON.stringify({ status: 'Escalated' })
+                });
+                if (res.ok) {
+                    alert('Issue escalated to HoD');
+                    location.reload();
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+    </script>
+</body>
+</html>

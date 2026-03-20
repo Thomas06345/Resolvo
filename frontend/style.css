@@ -48,15 +48,120 @@
     --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     /* --- 🎭 ROLE-BASED THEMES --- */
-    --faculty-gradient: linear-gradient(135deg, #f97316 0%, #fb923c 50%, #2563eb 100%);
-    --hod-gradient: linear-gradient(135deg, #7c3aed 0%, #a855f7 50%, #3b82f6 100%);
-    --admin-gradient: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    --faculty-gradient: var(--primary-gradient);
+    --hod-gradient: var(--primary-gradient);
+    --admin-gradient: var(--primary-gradient);
 }
 
 /* --- 🎭 ROLE CLASSES --- */
-body.role-faculty { --bg-sidebar: var(--faculty-gradient); }
-body.role-hod { --bg-sidebar: var(--hod-gradient); }
-body.role-admin { --bg-sidebar: var(--admin-gradient); }
+body.role-faculty { --bg-sidebar: var(--primary-gradient); }
+body.role-hod { --bg-sidebar: var(--primary-gradient); }
+body.role-admin { --bg-sidebar: var(--primary-gradient); }
+
+/* --- 🖼️ MODALS --- */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-content {
+    background-color: var(--bg-card);
+    border-radius: var(--radius-lg);
+    width: 90%;
+    max-width: 500px;
+    padding: 2rem;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    border: 1px solid var(--border-color);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.modal-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.close-modal {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--text-secondary);
+}
+
+.form-group {
+    margin-bottom: 1.25rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--bg-main);
+    color: var(--text-primary);
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--primary-indigo);
+    box-shadow: 0 0 0 4px var(--input-focus);
+}
+
+.btn {
+    padding: 0.75rem 1.5rem;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: none;
+    transition: var(--transition);
+}
+
+.btn-primary {
+    background: var(--primary-gradient);
+    color: #fff;
+}
+
+.btn-secondary {
+    background: var(--bg-main);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+}
+
+.btn:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
 
 /* --- 📊 TABLE STYLES --- */
 .table-container {
@@ -190,6 +295,61 @@ button, input, select, textarea {
 .app-container {
     display: flex;
     min-height: 100vh;
+}
+
+/* --- 📝 DYNAMIC FORM STYLES --- */
+.field-group {
+    transition: all 0.3s ease;
+    opacity: 1;
+    max-height: 500px;
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+}
+
+.field-group.hidden {
+    opacity: 0;
+    max-height: 0;
+    margin-bottom: 0;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.helper-text {
+    font-size: 0.85rem;
+    color: var(--primary-indigo);
+    margin-top: -0.75rem;
+    margin-bottom: 1rem;
+    display: block;
+    font-weight: 500;
+}
+
+.auth-page {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    background: #f1f5f9;
+}
+
+.auth-container {
+    width: 100%;
+    padding: 2rem;
+    display: flex;
+    justify-content: center;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 450px;
+    padding: 2.5rem;
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border-color);
+}
+
+.required-field::after {
+    content: " *";
+    color: var(--status-error-text);
 }
 
 /* --- 📌 SIDEBAR --- */

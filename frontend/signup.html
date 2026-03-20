@@ -22,47 +22,54 @@
 
             <form id="register-form" autocomplete="off">
                 <div class="form-group">
-                    <label for="reg-name">Full Name</label>
+                    <label for="reg-name" class="required-field">Full Name</label>
                     <input type="text" id="reg-name" class="form-control" placeholder="John Doe" required autocomplete="name">
                 </div>
                 
                 <div class="form-group">
-                    <label for="reg-email">Email Address</label>
+                    <label for="reg-email" class="required-field">Email Address</label>
                     <input type="email" id="reg-email" class="form-control" placeholder="name@college.edu" required autocomplete="new-email">
                 </div>
                 <div class="form-group">
-                    <label for="reg-password">Password</label>
+                    <label for="reg-password" class="required-field">Password</label>
                     <input type="password" id="reg-password" class="form-control" placeholder="••••••••" required autocomplete="new-password">
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label for="reg-role" class="required-field">Role</label>
+                    <select id="reg-role" class="form-control" required>
+                        <option value="Student">Student</option>
+                        <option value="Faculty">Faculty</option>
+                        <option value="HoD">HoD (Head of Dept)</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                
+                <span id="role-helper" class="helper-text">Enter your class and batch details</span>
+
+                <div id="dept-group" class="field-group">
                     <div class="form-group">
-                        <label for="reg-role">Role</label>
-                        <select id="reg-role" class="form-control" required>
-                            <option value="Student">Student</option>
-                            <option value="Faculty">Faculty</option>
-                            <option value="HoD">HoD (Head of Dept)</option>
-                            <option value="Admin">Admin / Staff</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="reg-dept">Department</label>
+                        <label for="reg-dept" class="required-field">Department</label>
                         <input type="text" id="reg-dept" class="form-control" placeholder="e.g. CSE" required>
                     </div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                    <div class="form-group">
-                        <label for="reg-class">Class / Section</label>
-                        <input type="text" id="reg-class" class="form-control" placeholder="e.g. 3rd Year A" required>
+                    <div id="class-group" class="field-group">
+                        <div class="form-group">
+                            <label for="reg-class" class="required-field">Class / Section</label>
+                            <input type="text" id="reg-class" class="form-control" placeholder="e.g. 3rd Year A" required>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label for="reg-batch">Batch</label>
-                        <input type="text" id="reg-batch" class="form-control" placeholder="e.g. 2021-25" required>
+                    <div id="batch-group" class="field-group">
+                        <div class="form-group">
+                            <label for="reg-batch" class="required-field">Batch</label>
+                            <input type="text" id="reg-batch" class="form-control" placeholder="e.g. 2021-25" required>
+                        </div>
                     </div>
                 </div>
                 
-                <input type="hidden" id="reg-username" value=""> <!-- Username handled as email or generated if needed -->
+                <input type="hidden" id="reg-username" value="">
 
                 <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
                     Create Account <i class="fas fa-user-plus"></i>
@@ -82,6 +89,79 @@
         document.getElementById('reg-email').addEventListener('input', (e) => {
             document.getElementById('reg-username').value = e.target.value;
         });
+
+        // Role-based dynamic fields
+        const roleSelect = document.getElementById('reg-role');
+        const deptGroup = document.getElementById('dept-group');
+        const classGroup = document.getElementById('class-group');
+        const batchGroup = document.getElementById('batch-group');
+        const roleHelper = document.getElementById('role-helper');
+
+        const deptInput = document.getElementById('reg-dept');
+        const classInput = document.getElementById('reg-class');
+        const batchInput = document.getElementById('reg-batch');
+
+        function updateFields() {
+            const role = roleSelect.value;
+            
+            // Default: Hide all extra fields
+            deptGroup.classList.add('hidden');
+            classGroup.classList.add('hidden');
+            batchGroup.classList.add('hidden');
+            
+            // Disable inputs so they are not validated/submitted if hidden
+            deptInput.disabled = true;
+            classInput.disabled = true;
+            batchInput.disabled = true;
+            
+            // Remove required attribute initially
+            deptInput.required = false;
+            classInput.required = false;
+            batchInput.required = false;
+
+            if (role === 'Student') {
+                deptGroup.classList.remove('hidden');
+                classGroup.classList.remove('hidden');
+                batchGroup.classList.remove('hidden');
+                
+                deptInput.disabled = false;
+                classInput.disabled = false;
+                batchInput.disabled = false;
+                
+                deptInput.required = true;
+                classInput.required = true;
+                batchInput.required = true;
+                
+                roleHelper.textContent = "Enter your class and batch details";
+            } 
+            else if (role === 'Faculty') {
+                deptGroup.classList.remove('hidden');
+                classGroup.classList.remove('hidden');
+                
+                deptInput.disabled = false;
+                classInput.disabled = false;
+                
+                deptInput.required = true;
+                classInput.required = true;
+                
+                roleHelper.textContent = "Select your assigned class";
+            } 
+            else if (role === 'HoD') {
+                deptGroup.classList.remove('hidden');
+                deptInput.disabled = false;
+                deptInput.required = true;
+                
+                roleHelper.textContent = "Department-level access";
+            } 
+            else if (role === 'Admin') {
+                roleHelper.textContent = "Full system access";
+            }
+        }
+
+        roleSelect.addEventListener('change', updateFields);
+        
+        // Run once on load
+        window.addEventListener('load', updateFields);
     </script>
 </body>
 </html>

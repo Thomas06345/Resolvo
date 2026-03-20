@@ -28,7 +28,7 @@
                 <div class="form-group">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
                         <label for="login-password" style="margin-bottom: 0;">Password</label>
-                        <a href="#" style="font-size: 0.85rem; color: var(--primary-indigo); font-weight: 500;">Forgot?</a>
+                        <a href="#" id="forgot-password-link" style="font-size: 0.85rem; color: var(--primary-indigo); font-weight: 500;">Forgot?</a>
                     </div>
                     <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
                 </div>
@@ -45,6 +45,60 @@
             </div>
         </div>
     </div>
+
+    <!-- Forgot Password Modal -->
+    <div class="modal" id="forgot-password-modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Reset Password</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.9rem;">
+                Enter your registered email to receive instructions.
+            </p>
+            <form id="forgot-password-form">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="reset-email" class="form-control" placeholder="name@college.edu" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Send Instructions</button>
+            </form>
+        </div>
+    </div>
+
     <script src="auth.js"></script>
+    <script>
+        const forgotLink = document.getElementById('forgot-password-link');
+        const forgotModal = document.getElementById('forgot-password-modal');
+        const closeModal = forgotModal.querySelector('.close-modal');
+        const forgotForm = document.getElementById('forgot-password-form');
+
+        forgotLink.onclick = (e) => {
+            e.preventDefault();
+            forgotModal.classList.add('active');
+        };
+
+        closeModal.onclick = () => forgotModal.classList.remove('active');
+        
+        window.onclick = (e) => {
+            if (e.target == forgotModal) forgotModal.classList.remove('active');
+        };
+
+        forgotForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('reset-email').value;
+            
+            try {
+                // In a real app, this would call /api/auth/forgot-password
+                // For now, we'll simulate success
+                alert(`Password reset instructions have been sent to ${email}`);
+                forgotModal.classList.remove('active');
+                forgotForm.reset();
+            } catch (err) {
+                console.error(err);
+                alert('Something went wrong. Please try again.');
+            }
+        };
+    </script>
 </body>
 </html>
