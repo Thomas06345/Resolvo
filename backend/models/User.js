@@ -35,8 +35,6 @@ const UserSchema = new mongoose.Schema({
     },
     structuredId: {
         type: String,
-        unique: true,
-        sparse: true,
     }
 }, { timestamps: true });
 

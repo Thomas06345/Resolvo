@@ -26,7 +26,15 @@ if (document.getElementById('register-form')) {
                 body: JSON.stringify(userData)
             });
             
-            const data = await res.json();
+            let data;
+            const contentType = res.headers.get("content-type");
+            if (contentType && contentType.indexOf("application/json") !== -1) {
+                data = await res.json();
+            } else {
+                const text = await res.text();
+                data = { msg: text };
+            }
+
             if (res.ok) {
                 alert('Signup successful! Please login.');
                 window.location.href = 'index.html';
@@ -35,7 +43,7 @@ if (document.getElementById('register-form')) {
             }
         } catch (err) {
             console.error('Registration error:', err);
-            alert(`Connection Error: Could not reach the server. Please try again in a few seconds.`);
+            alert(`Connection Error: ${err.message}. Please check your internet or try again in a few seconds.`);
         }
     });
 }

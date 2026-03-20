@@ -35,8 +35,8 @@ exports.register = async (req, res) => {
             });
         });
     } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Server Error');
+        console.error('Registration Error:', err.message);
+        res.status(500).json({ msg: 'Server Error: ' + err.message });
     }
 };
 
@@ -67,7 +67,7 @@ exports.login = async (req, res) => {
             res.json({ token, user: userResponse });
         });
     } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Server Error');
+        console.error('Login Error:', err.message);
+        res.status(500).json({ msg: 'Server Error: ' + err.message });
     }
 };

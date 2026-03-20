@@ -1,16 +1,33 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 const cors = require('cors');
 const dotenv = require('dotenv');
 
 const path = require('path');
 
+const User = require('./models/User');
+
 dotenv.config();
 
 const app = express();
 
 // Connect Database
-connectDB();
+connectDB().then(async () => {
+    try {
+        // Drop the problematic unique index on structuredId if it exists
+        const collections = await mongoose.connection.db.listCollections({ name: 'users' }).toArray();
+        if (collections.length > 0) {
+            await User.collection.dropIndex('structuredId_1');
+            console.log('Successfully dropped structuredId index');
+        }
+    } catch (err) {
+        // Ignore error if index doesn't exist
+        if (err.code !== 27) {
+            console.log('Index cleanup note:', err.message);
+        }
+    }
+});
 
 // Init Middleware
 app.use(cors());
