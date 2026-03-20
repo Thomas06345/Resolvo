@@ -603,6 +603,33 @@ textarea.form-control {
     margin-bottom: 2.5rem;
 }
 
+/* --- 🔑 AUTH PAGES --- */
+.auth-page {
+    background: var(--bg-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+}
+
+.auth-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.auth-card {
+    box-shadow: var(--shadow-lg);
+    animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .profile-info-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;

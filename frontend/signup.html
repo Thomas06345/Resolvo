@@ -20,21 +20,19 @@
                 <p style="color: var(--text-secondary);">Join your campus issue resolution platform</p>
             </div>
 
-            <form id="register-form">
+            <form id="register-form" autocomplete="off">
                 <div class="form-group">
                     <label for="reg-name">Full Name</label>
-                    <input type="text" id="reg-name" class="form-control" placeholder="John Doe" required>
+                    <input type="text" id="reg-name" class="form-control" placeholder="John Doe" required autocomplete="name">
                 </div>
                 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                    <div class="form-group">
-                        <label for="reg-email">Email Address</label>
-                        <input type="email" id="reg-email" class="form-control" placeholder="name@college.edu" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="reg-password">Password</label>
-                        <input type="password" id="reg-password" class="form-control" placeholder="••••••••" required>
-                    </div>
+                <div class="form-group">
+                    <label for="reg-email">Email Address</label>
+                    <input type="email" id="reg-email" class="form-control" placeholder="name@college.edu" required autocomplete="new-email">
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <input type="password" id="reg-password" class="form-control" placeholder="••••••••" required autocomplete="new-password">
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
