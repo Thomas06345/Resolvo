@@ -16,7 +16,7 @@ const IssueSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['Pending', 'In Progress', 'Resolved'],
+        enum: ['Pending', 'In Progress', 'Resolved', 'Forwarded'],
         default: 'Pending',
     },
     createdBy: {
@@ -27,6 +27,17 @@ const IssueSchema = new mongoose.Schema({
     assignedTo: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
+    },
+    votes: {
+        type: Number,
+        default: 0
+    },
+    upvotedBy: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+    }],
+    imageUrl: {
+        type: String // URL of the uploaded image (if any)
     },
     history: [{
         action: String,

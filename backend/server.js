@@ -18,6 +18,7 @@ app.use(express.json({ extended: false }));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/issues', require('./routes/issues'));
 app.use('/api/users', require('./routes/user'));
+app.use('/api/feedback', require('./routes/feedback'));
 
 // Export for Vercel
 module.exports = app;

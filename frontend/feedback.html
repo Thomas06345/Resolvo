@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resolvo - Feedback</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .star-rating { display: flex; gap: 10px; font-size: 1.5rem; color: #ccc; cursor: pointer; }
+        .star-rating i.active { color: #f59e0b; }
+        .feedback-section { display: none; margin-top: 1.5rem; }
+        .feedback-section.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header"><h1>Resolvo</h1></div>
+            <nav class="sidebar-menu">
+                <a href="dashboard.html" class="menu-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+                <a href="submit-issue.html" class="menu-item"><i class="fas fa-plus-circle"></i><span>Submit Issue</span></a>
+                <a href="feedback.html" class="menu-item active"><i class="fas fa-star"></i><span>Feedback</span></a>
+                <a href="profile.html" class="menu-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+            </nav>
+            <div class="sidebar-footer"><a href="#" id="logout-btn" class="menu-item" style="color: #ef4444;"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a></div>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header fade-in">
+                <h2>Campus Feedback</h2>
+                <p>Select a category to share your experience.</p>
+            </header>
+
+            <div class="stats-grid fade-in">
+                <div class="stat-card" onclick="showSection('academic')">
+                    <div class="stat-icon" style="background: #eff6ff; color: #2563eb;"><i class="fas fa-book"></i></div>
+                    <div class="stat-info"><h3>Academic</h3></div>
+                </div>
+                <div class="stat-card" onclick="showSection('teacher')">
+                    <div class="stat-icon" style="background: #fffbeb; color: #d97706;"><i class="fas fa-chalkboard-teacher"></i></div>
+                    <div class="stat-info"><h3>Teacher</h3></div>
+                </div>
+                <div class="stat-card" onclick="showSection('infrastructure')">
+                    <div class="stat-icon" style="background: #ecfdf5; color: #059669;"><i class="fas fa-building"></i></div>
+                    <div class="stat-info"><h3>Infrastructure</h3></div>
+                </div>
+            </div>
+
+            <!-- Feedback Forms -->
+            <div id="academic-section" class="feedback-section auth-card" style="max-width: 800px; margin: 0 auto; background: var(--white);">
+                <h3>Academic Feedback</h3>
+                <form onsubmit="handleFeedbackSubmit(event, 'Academic')">
+                    <div class="form-group"><label>Subject</label><input type="text" name="subject" required class="input-wrapper" style="padding-left:1rem"></div>
+                    <div class="form-group"><label>Rating</label><div class="star-rating" data-type="rating"><i class="fas fa-star" data-value="1"></i><i class="fas fa-star" data-value="2"></i><i class="fas fa-star" data-value="3"></i><i class="fas fa-star" data-value="4"></i><i class="fas fa-star" data-value="5"></i></div></div>
+                    <div class="form-group"><label>Comments</label><textarea name="comments" class="input-wrapper" style="padding-left:1rem"></textarea></div>
+                    <button type="submit" class="btn btn-primary">Submit Feedback</button>
+                </form>
+            </div>
+
+            <div id="teacher-section" class="feedback-section auth-card" style="max-width: 800px; margin: 0 auto; background: var(--white);">
+                <h3>Teacher Feedback</h3>
+                <form onsubmit="handleFeedbackSubmit(event, 'Teacher')">
+                    <div class="form-group"><label>Teacher Name</label><input type="text" name="teacherName" required class="input-wrapper" style="padding-left:1rem"></div>
+                    <div class="form-group"><label>Teaching Quality</label><div class="star-rating" data-type="teachingQuality"><i class="fas fa-star" data-value="1"></i><i class="fas fa-star" data-value="2"></i><i class="fas fa-star" data-value="3"></i><i class="fas fa-star" data-value="4"></i><i class="fas fa-star" data-value="5"></i></div></div>
+                    <div class="form-group"><label>Communication</label><div class="star-rating" data-type="communication"><i class="fas fa-star" data-value="1"></i><i class="fas fa-star" data-value="2"></i><i class="fas fa-star" data-value="3"></i><i class="fas fa-star" data-value="4"></i><i class="fas fa-star" data-value="5"></i></div></div>
+                    <div class="form-group"><label>Punctuality</label><div class="star-rating" data-type="punctuality"><i class="fas fa-star" data-value="1"></i><i class="fas fa-star" data-value="2"></i><i class="fas fa-star" data-value="3"></i><i class="fas fa-star" data-value="4"></i><i class="fas fa-star" data-value="5"></i></div></div>
+                    <div class="form-group"><label>Comments</label><textarea name="comments" class="input-wrapper" style="padding-left:1rem"></textarea></div>
+                    <button type="submit" class="btn btn-primary">Submit Feedback</button>
+                </form>
+            </div>
+
+            <div id="infrastructure-section" class="feedback-section auth-card" style="max-width: 800px; margin: 0 auto; background: var(--white);">
+                <h3>Infrastructure Feedback</h3>
+                <form onsubmit="handleFeedbackSubmit(event, 'Infrastructure')">
+                    <div class="form-group"><label>Issue Category</label><select name="infrastructureCategory" class="input-wrapper" style="padding-left:1rem"><option value="Fan">Fan</option><option value="Projector">Projector</option><option value="Cleanliness">Cleanliness</option></select></div>
+                    <div class="form-group"><label>Rating</label><div class="star-rating" data-type="rating"><i class="fas fa-star" data-value="1"></i><i class="fas fa-star" data-value="2"></i><i class="fas fa-star" data-value="3"></i><i class="fas fa-star" data-value="4"></i><i class="fas fa-star" data-value="5"></i></div></div>
+                    <div class="form-group"><label>Comments</label><textarea name="comments" class="input-wrapper" style="padding-left:1rem"></textarea></div>
+                    <button type="submit" class="btn btn-primary">Submit Feedback</button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script>
+        const ratings = {};
+
+        function showSection(id) {
+            document.querySelectorAll('.feedback-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id + '-section').classList.add('active');
+        }
+
+        document.querySelectorAll('.star-rating i').forEach(star => {
+            star.addEventListener('click', (e) => {
+                const parent = e.target.parentElement;
+                const type = parent.dataset.type;
+                const val = e.target.dataset.value;
+                ratings[type] = parseInt(val);
+                
+                parent.querySelectorAll('i').forEach(i => {
+                    i.classList.toggle('active', i.dataset.value <= val);
+                });
+            });
+        });
+
+        async function handleFeedbackSubmit(e, type) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = { type, ...ratings };
+            formData.forEach((value, key) => data[key] = value);
+
+            try {
+                const res = await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-auth-token': localStorage.getItem('token') },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) {
+                    alert('Feedback submitted!');
+                    window.location.reload();
+                }
+            } catch (err) { console.error(err); }
+        }
+    </script>
+</body>
+</html>

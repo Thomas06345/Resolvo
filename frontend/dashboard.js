@@ -48,6 +48,7 @@ const loadIssues = async () => {
             const card = document.createElement('div');
             card.className = 'issue-card fade-in';
             const statusClass = issue.status.replace(' ', '-').toLowerCase();
+            const hasUpvoted = issue.upvotedBy && issue.upvotedBy.includes(user.id);
             
             card.innerHTML = `
                 <div class="issue-header">
@@ -55,7 +56,13 @@ const loadIssues = async () => {
                         <h4 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem;">${issue.title}</h4>
                         <span style="color: var(--text-muted); font-size: 0.85rem;"><i class="fas fa-tag"></i> ${issue.category}</span>
                     </div>
-                    <span class="issue-badge badge-${statusClass}">${issue.status}</span>
+                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
+                        <span class="issue-badge badge-${statusClass}">${issue.status}</span>
+                        <div class="upvote-container" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: ${hasUpvoted ? 'var(--primary-color)' : 'var(--text-muted)'}; cursor: pointer;" onclick="upvoteIssue('${issue._id}')">
+                            <i class="${hasUpvoted ? 'fas' : 'far'} fa-thumbs-up"></i>
+                            <span>${issue.votes || 0}</span>
+                        </div>
+                    </div>
                 </div>
                 <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.25rem;">${issue.description}</p>
                 <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
@@ -153,6 +160,23 @@ window.escalateIssue = async (id) => {
         } else {
             const data = await res.json();
             alert(data.msg || 'Escalation failed');
+        }
+    } catch (err) {
+        console.error(err);
+    }
+};
+
+window.upvoteIssue = async (id) => {
+    try {
+        const res = await fetch(`${API_URL}/issues/upvote/${id}`, {
+            method: 'PUT',
+            headers: { 'x-auth-token': token }
+        });
+        if (res.ok) {
+            loadIssues();
+        } else {
+            const data = await res.json();
+            if (data.msg) alert(data.msg);
         }
     } catch (err) {
         console.error(err);
