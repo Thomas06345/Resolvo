@@ -26,8 +26,7 @@ app.use('/api/feedback', require('./routes/feedback'));
 app.use(express.static(path.join(__dirname, '../frontend')));
 
 // Handle frontend routing (send all other requests to index.html)
-app.get('/*', (req, res) => {
-    if (!req.path.startsWith('/api')) {
+app.get(/^(?!\/api).*/, (req, res) => {
         res.sendFile(path.resolve(__dirname, '../frontend', 'index.html'));
     }
 });
