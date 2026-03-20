@@ -68,7 +68,20 @@ if (document.getElementById('login-form')) {
             if (res.ok && data.token) {
                 localStorage.setItem('token', data.token);
                 localStorage.setItem('user', JSON.stringify(data.user));
-                window.location.href = 'dashboard.html';
+                
+                // Role-based redirection
+                const role = data.user.role;
+                if (role === 'Student') {
+                    window.location.href = 'student-dashboard.html';
+                } else if (role === 'Faculty' || role === 'Faculty Advisor') {
+                    window.location.href = 'faculty-dashboard.html';
+                } else if (role === 'HoD') {
+                    window.location.href = 'hod-dashboard.html';
+                } else if (role === 'Admin') {
+                    window.location.href = 'admin-dashboard.html';
+                } else {
+                    window.location.href = 'dashboard.html';
+                }
             } else {
                 alert(`Login Failed: ${data.msg || 'Invalid email or password'}`);
             }

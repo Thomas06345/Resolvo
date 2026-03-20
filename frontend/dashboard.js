@@ -8,6 +8,27 @@ if (!token && !window.location.pathname.endsWith('index.html') && !window.locati
     window.location.href = 'index.html';
 }
 
+// Role-based protection
+const currentPath = window.location.pathname;
+if (user && token) {
+    if (currentPath.includes('student-dashboard.html') && user.role !== 'Student') {
+        redirectByRole(user.role);
+    } else if (currentPath.includes('faculty-dashboard.html') && !['Faculty', 'Faculty Advisor'].includes(user.role)) {
+        redirectByRole(user.role);
+    } else if (currentPath.includes('hod-dashboard.html') && user.role !== 'HoD') {
+        redirectByRole(user.role);
+    } else if (currentPath.includes('admin-dashboard.html') && user.role !== 'Admin') {
+        redirectByRole(user.role);
+    }
+}
+
+function redirectByRole(role) {
+    if (role === 'Student') window.location.href = 'student-dashboard.html';
+    else if (['Faculty', 'Faculty Advisor'].includes(role)) window.location.href = 'faculty-dashboard.html';
+    else if (role === 'HoD') window.location.href = 'hod-dashboard.html';
+    else if (role === 'Admin') window.location.href = 'admin-dashboard.html';
+}
+
 // --- UI INITIALIZATION ---
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
@@ -109,7 +130,11 @@ const populateUserInfo = () => {
     if (initialsDisplay) initialsDisplay.textContent = initials;
     if (initialsDisplayHeader) initialsDisplayHeader.textContent = initials;
     if (welcomeMsg) welcomeMsg.textContent = `Welcome back, ${user.name.split(' ')[0]}!`;
-    if (roleTitle) roleTitle.textContent = `${user.role} Dashboard`;
+    
+    // Dynamic Role Title handling
+    if (roleTitle && !currentPath.includes('dashboard')) { 
+        roleTitle.textContent = `${user.role} Dashboard`;
+    }
 };
 
 // --- API FUNCTIONS ---
@@ -188,6 +213,9 @@ const loadIssues = async () => {
 };
 
 const updateStats = (issues = []) => {
+    // Only update if these IDs exist (standard dashboard stats)
+    if (!document.getElementById('stat-total')) return;
+
     const stats = {
         total: issues.length,
         pending: issues.filter(i => i.status === 'Pending').length,

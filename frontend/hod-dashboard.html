@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HoD Dashboard | Resolvo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="role-hod">
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-check-circle"></i> Resolvo</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="hod-dashboard.html" class="logo">
+                    <i class="fas fa-check-circle"></i> Resolvo
+                </a>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="hod-dashboard.html" class="menu-item active">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
+                <a href="department-issues.html" class="menu-item">
+                    <i class="fas fa-building"></i><span>Department Issues</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-title">
+                    <h1 id="role-title">Head of Department</h1>
+                    <p id="welcome-msg">Reviewing escalated department issues</p>
+                </div>
+                <div class="header-actions">
+                    <button id="dark-mode-toggle" title="Toggle Theme">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar" id="user-avatar-initials" style="background: var(--primary-purple);">H</div>
+                        <div class="user-info">
+                            <span class="name" id="user-name-display">HoD Name</span>
+                            <span class="role">Dept. Head</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card total">
+                    <div class="stat-header">
+                        <span class="stat-label">Total Dept. Issues</span>
+                        <div class="stat-icon-box total" style="background: #f3e8ff; color: #7c3aed;"><i class="fas fa-university"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-dept-total">0</div>
+                </div>
+                <div class="stat-card pending">
+                    <div class="stat-header">
+                        <span class="stat-label">Forwarded to You</span>
+                        <div class="stat-icon-box pending" style="background: #fff7ed; color: #f97316;"><i class="fas fa-arrow-right"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-forwarded-to-me">0</div>
+                </div>
+                <div class="stat-card resolved">
+                    <div class="stat-header">
+                        <span class="stat-label">Dept. Resolved</span>
+                        <div class="stat-icon-box resolved" style="background: #f0fdf4; color: #16a34a;"><i class="fas fa-check-double"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-dept-resolved">0</div>
+                </div>
+            </div>
+
+            <!-- Forwarded Issues List -->
+            <div class="section-header">
+                <h2 class="section-title">Forwarded Issues</h2>
+                <div style="display: flex; gap: 1rem;">
+                    <select class="form-control" style="width: auto; padding: 0.4rem 1rem; font-size: 0.85rem;" id="category-filter">
+                        <option value="">All Categories</option>
+                        <option value="Academic">Academic</option>
+                        <option value="Infrastructure">Infrastructure</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="hod-forwarded-list" class="issue-list">
+                <!-- Dynamic content as rows/cards -->
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script>
+        // HoD-specific data loading
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
+            if (!user || user.role !== 'HoD') return;
+
+            try {
+                const res = await fetch('/api/issues', { headers: { 'x-auth-token': token } });
+                const issues = await res.json();
+                
+                // Issues in this HoD's department that are assigned to them or escalated
+                const deptIssues = issues.filter(i => i.createdBy && i.createdBy.department === user.department);
+                const forwardedIssues = deptIssues.filter(i => i.status === 'Escalated' || (i.assignedTo && (i.assignedTo._id === user.id || i.assignedTo === user.id)));
+                
+                const list = document.getElementById('hod-forwarded-list');
+                list.innerHTML = '';
+
+                if (forwardedIssues.length === 0) {
+                    list.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><p>No forwarded issues requiring attention.</p></div>';
+                } else {
+                    forwardedIssues.forEach(issue => {
+                        const row = document.createElement('div');
+                        row.className = 'issue-row';
+                        row.innerHTML = `
+                            <div class="issue-icon" style="color: var(--primary-purple);"><i class="fas fa-shield-alt"></i></div>
+                            <div class="issue-content">
+                                <h4>${issue.title}</h4>
+                                <div class="issue-meta">
+                                    <span><i class="fas fa-user-tie"></i> From: ${issue.assignedTo && typeof issue.assignedTo === 'object' ? issue.assignedTo.name : 'Faculty'}</span>
+                                    <span><i class="fas fa-tag"></i> ${issue.category}</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="badge badge-pending">Escalated</span>
+                            </div>
+                            <div class="action-btns">
+                                <button class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.8rem; background: var(--color-success);" onclick="updateIssueStatus('${issue._id}', 'Resolved')">Resolve</button>
+                                <button class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.8rem; background: var(--primary-indigo);" onclick="escalateIssue('${issue._id}')">To Admin</button>
+                            </div>
+                        `;
+                        list.appendChild(row);
+                    });
+                }
+
+                // Update stats
+                if (document.getElementById('stat-dept-total')) document.getElementById('stat-dept-total').innerText = deptIssues.length;
+                if (document.getElementById('stat-forwarded-to-me')) document.getElementById('stat-forwarded-to-me').innerText = forwardedIssues.length;
+                if (document.getElementById('stat-dept-resolved')) document.getElementById('stat-dept-resolved').innerText = deptIssues.filter(i => i.status === 'Resolved').length;
+
+            } catch (err) {
+                console.error(err);
+            }
+        });
+    </script>
+</body>
+</html>

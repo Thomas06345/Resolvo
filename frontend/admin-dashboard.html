@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | Resolvo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="role-admin dark-mode"> <!-- Admin is dark by default -->
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-shield-alt"></i> Resolvo Admin</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="admin-dashboard.html" class="logo">
+                    <i class="fas fa-shield-alt"></i> Admin
+                </a>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="admin-dashboard.html" class="menu-item active">
+                    <i class="fas fa-chart-pie"></i><span>System Overview</span>
+                </a>
+                <a href="all-issues.html" class="menu-item">
+                    <i class="fas fa-globe"></i><span>All Issues</span>
+                </a>
+                <a href="user-management.html" class="menu-item">
+                    <i class="fas fa-user-shield"></i><span>Users</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-title">
+                    <h1 id="role-title">System Administrator</h1>
+                    <p id="welcome-msg">College-wide system control and analytics</p>
+                </div>
+                <div class="header-actions">
+                    <button id="dark-mode-toggle" title="Toggle Theme">
+                        <i class="fas fa-sun"></i>
+                    </button>
+                    <div class="user-profile dark-admin-card">
+                        <div class="user-avatar" style="background: #111827;">A</div>
+                        <div class="user-info">
+                            <span class="name" id="user-name-display">Admin Name</span>
+                            <span class="role">Super Admin</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card dark-admin-card">
+                    <div class="stat-header">
+                        <span class="stat-label">Total Users</span>
+                        <div class="stat-icon-box" style="background: #374151; color: #f3f4f6;"><i class="fas fa-user-friends"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-total-users">0</div>
+                </div>
+                <div class="stat-card dark-admin-card">
+                    <div class="stat-header">
+                        <span class="stat-label">Total Issues</span>
+                        <div class="stat-icon-box" style="background: #374151; color: #f3f4f6;"><i class="fas fa-clipboard-list"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-total-issues">0</div>
+                </div>
+                <div class="stat-card dark-admin-card">
+                    <div class="stat-header">
+                        <span class="stat-label">System Pending</span>
+                        <div class="stat-icon-box" style="background: #451a03; color: #fbbf24;"><i class="fas fa-exclamation-circle"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-system-pending">0</div>
+                </div>
+                <div class="stat-card dark-admin-card">
+                    <div class="stat-header">
+                        <span class="stat-label">System Resolved</span>
+                        <div class="stat-icon-box" style="background: #064e3b; color: #34d399;"><i class="fas fa-check-double"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-system-resolved">0</div>
+                </div>
+            </div>
+
+            <!-- Global Issues Table -->
+            <div class="section-header">
+                <h2 class="section-title">All System Issues</h2>
+                <button class="btn btn-primary" style="font-size: 0.85rem;" onclick="location.reload()"><i class="fas fa-sync"></i> Refresh Data</button>
+            </div>
+            
+            <div class="table-container dark-admin-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Issue ID</th>
+                            <th>Title</th>
+                            <th>Reporter</th>
+                            <th>Status</th>
+                            <th>Final Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-issues-table">
+                        <!-- Dynamic content -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script>
+        // Admin-specific data loading
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
+            if (!user || user.role !== 'Admin') return;
+
+            try {
+                const [issuesRes, usersRes] = await Promise.all([
+                    fetch('/api/issues', { headers: { 'x-auth-token': token } }),
+                    fetch('/api/users', { headers: { 'x-auth-token': token } })
+                ]);
+                
+                const issues = await issuesRes.json();
+                const allUsers = await usersRes.json();
+                
+                const table = document.getElementById('admin-issues-table');
+                table.innerHTML = '';
+
+                issues.forEach(issue => {
+                    const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                    const row = document.createElement('tr');
+                    
+                    row.innerHTML = `
+                        <td><code style="color: var(--text-muted);">#${issue._id.substring(0, 8)}</code></td>
+                        <td><div style="font-weight: 600;">${issue.title}</div></td>
+                        <td>${issue.createdBy ? issue.createdBy.name : 'Unknown'}</td>
+                        <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
+                        <td>
+                            <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.7rem; background: var(--color-success);" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
+                                Close Issue
+                            </button>
+                        </td>
+                    `;
+                    table.appendChild(row);
+                });
+
+                // Update stats
+                if (document.getElementById('stat-total-users')) document.getElementById('stat-total-users').innerText = allUsers.length;
+                if (document.getElementById('stat-total-issues')) document.getElementById('stat-total-issues').innerText = issues.length;
+                if (document.getElementById('stat-system-pending')) document.getElementById('stat-system-pending').innerText = issues.filter(i => i.status === 'Pending').length;
+                if (document.getElementById('stat-system-resolved')) document.getElementById('stat-system-resolved').innerText = issues.filter(i => i.status === 'Resolved').length;
+
+            } catch (err) {
+                console.error(err);
+            }
+        });
+    </script>
+</body>
+</html>

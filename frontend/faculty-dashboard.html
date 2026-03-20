@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Dashboard | Resolvo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="role-faculty">
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-check-circle"></i> Resolvo</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="faculty-dashboard.html" class="logo">
+                    <i class="fas fa-check-circle"></i> Resolvo
+                </a>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="faculty-dashboard.html" class="menu-item active">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
+                <a href="assigned-issues.html" class="menu-item">
+                    <i class="fas fa-tasks"></i><span>Assigned Issues</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-title">
+                    <h1 id="role-title">Faculty Advisor</h1>
+                    <p id="welcome-msg">Managing issues for your assigned class</p>
+                </div>
+                <div class="header-actions">
+                    <button id="dark-mode-toggle" title="Toggle Theme">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar" id="user-avatar-initials">F</div>
+                        <div class="user-info">
+                            <span class="name" id="user-name-display">Faculty Name</span>
+                            <span class="role">Faculty Advisor</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card total">
+                    <div class="stat-header">
+                        <span class="stat-label">Class Issues</span>
+                        <div class="stat-icon-box total"><i class="fas fa-users"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-total">0</div>
+                </div>
+                <div class="stat-card pending">
+                    <div class="stat-header">
+                        <span class="stat-label">Pending</span>
+                        <div class="stat-icon-box pending"><i class="fas fa-clock"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-pending">0</div>
+                </div>
+                <div class="stat-card in-progress">
+                    <div class="stat-header">
+                        <span class="stat-label">In Progress</span>
+                        <div class="stat-icon-box in-progress"><i class="fas fa-spinner fa-spin"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-in-progress">0</div>
+                </div>
+                <div class="stat-card resolved">
+                    <div class="stat-header">
+                        <span class="stat-label">Forwarded to HoD</span>
+                        <div class="stat-icon-box resolved" style="background: #f5f3ff; color: #8b5cf6;"><i class="fas fa-arrow-up"></i></div>
+                    </div>
+                    <div class="stat-value" id="stat-forwarded">0</div>
+                </div>
+            </div>
+
+            <!-- Issue Management Table -->
+            <div class="section-header">
+                <h2 class="section-title">Issue Management</h2>
+                <div class="search-bar" style="display: block;">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Filter by student or category...">
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Student</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="faculty-issues-table">
+                        <!-- Dynamic content -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script>
+        // Faculty-specific data loading
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
+            if (!user || user.role !== 'Faculty') return;
+
+            try {
+                const res = await fetch('/api/issues', { headers: { 'x-auth-token': token } });
+                const issues = await res.json();
+                
+                // Filter issues assigned to this faculty
+                const classIssues = issues.filter(i => i.assignedTo && (i.assignedTo._id === user.id || i.assignedTo === user.id));
+                
+                const table = document.getElementById('faculty-issues-table');
+                table.innerHTML = '';
+
+                if (classIssues.length === 0) {
+                    table.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 3rem; color: var(--text-secondary);">No issues assigned to your class.</td></tr>';
+                    return;
+                }
+
+                classIssues.forEach(issue => {
+                    const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                    const isUrgent = issue.votes >= 5; // Example logic for priority
+                    const row = document.createElement('tr');
+                    if (isUrgent) row.className = 'priority-high';
+                    
+                    row.innerHTML = `
+                        <td>
+                            <div style="font-weight: 600;">${issue.title}</div>
+                            ${isUrgent ? '<span style="font-size: 0.7rem; color: var(--color-danger); font-weight: 700;"><i class="fas fa-fire"></i> URGENT</span>' : ''}
+                        </td>
+                        <td>${issue.createdBy ? issue.createdBy.name : 'Unknown'}</td>
+                        <td><span class="badge badge-secondary" style="background: var(--bg-main); color: var(--text-secondary); border: 1px solid var(--border-color);">${issue.category}</span></td>
+                        <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
+                        <td>
+                            <div class="action-btns">
+                                <button class="btn-icon" title="Mark In Progress" onclick="updateIssueStatus('${issue._id}', 'In Progress')"><i class="fas fa-play"></i></button>
+                                <button class="btn-icon" title="Mark Resolved" onclick="updateIssueStatus('${issue._id}', 'Resolved')"><i class="fas fa-check"></i></button>
+                                <button class="btn-icon" title="Forward to HoD" onclick="escalateIssue('${issue._id}')"><i class="fas fa-arrow-up"></i></button>
+                            </div>
+                        </td>
+                    `;
+                    table.appendChild(row);
+                });
+
+                // Update stats
+                if (document.getElementById('stat-total')) document.getElementById('stat-total').innerText = classIssues.length;
+                if (document.getElementById('stat-pending')) document.getElementById('stat-pending').innerText = classIssues.filter(i => i.status === 'Pending').length;
+                if (document.getElementById('stat-in-progress')) document.getElementById('stat-in-progress').innerText = classIssues.filter(i => i.status === 'In Progress').length;
+                if (document.getElementById('stat-forwarded')) document.getElementById('stat-forwarded').innerText = classIssues.filter(i => i.status === 'Escalated').length;
+
+            } catch (err) {
+                console.error(err);
+            }
+        });
+    </script>
+</body>
+</html>
