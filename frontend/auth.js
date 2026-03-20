@@ -1,11 +1,11 @@
-const API_URL = '/api';
+const API_URL = window.location.origin + '/api';
 
 // Signup logic
 if (document.getElementById('register-form')) {
     document.getElementById('register-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('reg-email').value;
-        const username = email; // Force username to be email for simplicity and consistency
+        const username = email; 
 
         const userData = {
             name: document.getElementById('reg-name').value,
@@ -19,11 +19,13 @@ if (document.getElementById('register-form')) {
         };
 
         try {
+            console.log('Sending registration request to:', `${API_URL}/auth/register`);
             const res = await fetch(`${API_URL}/auth/register`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(userData)
             });
+            
             const data = await res.json();
             if (res.ok) {
                 alert('Signup successful! Please login.');
@@ -32,8 +34,8 @@ if (document.getElementById('register-form')) {
                 alert(`Signup failed: ${data.msg || 'Please try again'}`);
             }
         } catch (err) {
-            console.error(err);
-            alert('Cannot connect to server. Please check your internet connection.');
+            console.error('Registration error:', err);
+            alert(`Connection Error: Could not reach the server. Please try again in a few seconds.`);
         }
     });
 }
@@ -46,6 +48,7 @@ if (document.getElementById('login-form')) {
         const password = document.getElementById('login-password').value;
 
         try {
+            console.log('Sending login request to:', `${API_URL}/auth/login`);
             const res = await fetch(`${API_URL}/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -59,11 +62,11 @@ if (document.getElementById('login-form')) {
                 localStorage.setItem('user', JSON.stringify(data.user));
                 window.location.href = 'dashboard.html';
             } else {
-                alert(`Login Failed: ${data.msg || 'Unknown error'}`);
+                alert(`Login Failed: ${data.msg || 'Invalid email or password'}`);
             }
         } catch (err) {
             console.error('Login Error:', err);
-            alert('Cannot connect to server. Please ensure your backend is running and environment variables are set on Vercel.');
+            alert('Connection Error: Could not reach the server. Please check your connection.');
         }
     });
 }
