@@ -3,6 +3,8 @@ const connectDB = require('./config/db');
 const cors = require('cors');
 const dotenv = require('dotenv');
 
+const path = require('path');
+
 dotenv.config();
 
 const app = express();
@@ -20,11 +22,19 @@ app.use('/api/issues', require('./routes/issues'));
 app.use('/api/users', require('./routes/user'));
 app.use('/api/feedback', require('./routes/feedback'));
 
-// Export for Vercel
+// Serve static frontend files
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+// Handle frontend routing (send all other requests to index.html)
+app.get('*', (req, res) => {
+    if (!req.path.startsWith('/api')) {
+        res.sendFile(path.resolve(__dirname, '../frontend', 'index.html'));
+    }
+});
+
+// Export for Vercel (optional compatibility)
 module.exports = app;
 
-// Only listen if not running on Vercel
-if (process.env.NODE_ENV !== 'production') {
-    const PORT = process.env.PORT || 5000;
-    app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
-}
+// Start server
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
