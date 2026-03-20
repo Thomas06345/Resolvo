@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 exports.register = async (req, res) => {
+    console.log('Registration attempt:', req.body);
     const { name, username, email, password, role, department, class: userClass, batch } = req.body;
 
     try {
