@@ -7,5 +7,4 @@
     "server": "cd backend && npm run dev",
     "dev": "npx concurrently \"npm run server\" \"npx serve frontend\""
   }
-}}
 }
