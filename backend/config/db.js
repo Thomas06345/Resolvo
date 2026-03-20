@@ -5,8 +5,9 @@ const connectDB = async () => {
         await mongoose.connect(process.env.MONGO_URI);
         console.log('MongoDB Connected...');
     } catch (err) {
+        console.error('!!!!!! DATABASE CONNECTION FAILED ON VERSEL !!!!!!');
         console.error(err.message);
-        throw err;
+        process.exit(1); // Exit process with failure
     }
 };
 
