@@ -10,9 +10,6 @@ const app = express();
 // Connect Database
 connectDB();
 
-// Connect Database
-connectDB();
-
 // Init Middleware
 app.use(cors());
 app.use(express.json({ extended: false }));
