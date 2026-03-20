@@ -35,6 +35,11 @@ const UserSchema = new mongoose.Schema({
     batch: {
         type: String,
         required: true,
+    },
+    structuredId: {
+        type: String,
+        unique: true,
+        sparse: true,
     }
 }, { timestamps: true });
 
