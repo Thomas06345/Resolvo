@@ -4,36 +4,33 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resolvo - Login</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="auth-wrapper">
-        <div class="auth-card">
-            <div class="auth-header">
-                <h1>Resolvo</h1>
-                <p>Welcome back! Please login to your account.</p>
+    <div class="auth-container">
+        <div class="card auth-card">
+            <div class="sidebar-header" style="padding-bottom: var(--spacing-4)">
+                 <a href="#" class="logo" style="color: var(--text-primary)">Resolvo</a>
             </div>
+            <p style="text-align: center; color: var(--text-secondary); margin-bottom: var(--spacing-5);">
+                Welcome back! Please login to your account.
+            </p>
             <form id="login-form">
                 <div class="form-group">
-                    <label>Email Address</label>
-                    <div class="input-wrapper">
-                        <i class="fas fa-envelope"></i>
-                        <input type="email" id="login-email" placeholder="name@example.com" required>
-                    </div>
+                    <label for="login-email">Email Address</label>
+                    <input type="email" id="login-email" class="form-input" placeholder="name@example.com" required>
                 </div>
                 <div class="form-group">
-                    <label>Password</label>
-                    <div class="input-wrapper">
-                        <i class="fas fa-lock"></i>
-                        <input type="password" id="login-password" placeholder="••••••••" required>
-                    </div>
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
                 </div>
-                <button type="submit" class="btn btn-primary">Login</button>
+                <div class="form-actions" style="flex-direction: column;">
+                    <button type="submit" class="btn btn-primary">Login</button>
+                </div>
             </form>
-            <div class="auth-footer" style="text-align: center; margin-top: 1.5rem;">
-                <p style="color: var(--text-muted); font-size: 0.9rem;">
-                    Don't have an account? <a href="signup.html" style="color: var(--primary-color); font-weight: 600; text-decoration: none;">Sign up</a>
+            <div style="text-align: center; margin-top: var(--spacing-4);">
+                <p style="color: var(--text-secondary);">
+                    Don't have an account? <a href="signup.html" style="color: var(--color-primary); font-weight: 600;">Sign up</a>
                 </p>
             </div>
         </div>

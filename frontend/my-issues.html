@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resolvo - My Issues</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <button class="mobile-menu-toggle"><i class="fas fa-bars"></i></button>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="dashboard.html" class="logo">Resolvo</a>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="dashboard.html" class="menu-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+                <a href="submit-issue.html" class="menu-item"><i class="fas fa-plus-circle"></i><span>Submit Issue</span></a>
+                <a href="my-issues.html" class="menu-item active"><i class="fas fa-list-check"></i><span>My Issues</span></a>
+                <a href="profile.html" class="menu-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="logout-btn" class="menu-item"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-title">
+                    <h1>My Submitted Issues</h1>
+                    <p>Here is a list of all the issues you have submitted.</p>
+                </div>
+                <div class="header-user">
+                    <button id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Issues List -->
+            <div id="my-issues-list" class="issue-list">
+                <!-- Your submitted issues will be loaded here -->
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script>
+        // Load only the current user's issues
+        document.addEventListener('DOMContentLoaded', async () => {
+            const list = document.getElementById('my-issues-list');
+            if (!list) return;
+
+            const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
+            if (!user || !token) return;
+
+            try {
+                const res = await fetch('/api/issues', {
+                    headers: { 'x-auth-token': token }
+                });
+                const allIssues = await res.json();
+                const myIssues = allIssues.filter(issue => issue.createdBy._id === user.id);
+
+                list.innerHTML = '';
+                if (myIssues.length === 0) {
+                    list.innerHTML = '<div class="card" style="text-align: center; padding: 3rem;"><p>You have not submitted any issues yet.</p></div>';
+                    return;
+                }
+
+                myIssues.forEach(issue => {
+                    // Re-use the issue card rendering logic from dashboard.js if possible
+                    // For simplicity, here's a basic render:
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `<h4>${issue.title}</h4><p>${issue.description}</p><p>Status: ${issue.status}</p>`;
+                    list.appendChild(card);
+                });
+
+            } catch (err) {
+                console.error('Failed to load your issues', err);
+                list.innerHTML = '<div class="card" style="text-align: center; padding: 3rem;"><p>Could not load your issues.</p></div>';
+            }
+        });
+    </script>
+</body>
+</html>
