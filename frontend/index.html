@@ -38,7 +38,7 @@
                     </div>
                 </div>
                 
-                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+                <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
                     Sign In <i class="fas fa-arrow-right"></i>
                 </button>
             </form>
@@ -74,11 +74,42 @@
     <script src="auth.js"></script>
     <script>
         const forgotLink = document.getElementById('forgot-password-link');
+        const loginEmailInput = document.getElementById('login-email');
         const loginPasswordInput = document.getElementById('login-password');
+        const loginSubmitBtn = document.getElementById('login-submit-btn');
         const togglePasswordBtn = document.getElementById('toggle-password-visibility');
         const forgotModal = document.getElementById('forgot-password-modal');
         const closeModal = forgotModal.querySelector('.close-modal');
         const forgotForm = document.getElementById('forgot-password-form');
+        const loginArrowFocusOrder = [loginEmailInput, loginPasswordInput, loginSubmitBtn];
+
+        const setLoginButtonArrowHoverEffect = (isActive) => {
+            loginSubmitBtn.style.transform = isActive ? 'translateY(-2px)' : '';
+            loginSubmitBtn.style.boxShadow = isActive ? '0 6px 20px rgba(79, 70, 229, 0.4)' : '';
+            loginSubmitBtn.style.filter = isActive ? 'brightness(1.1)' : '';
+        };
+
+        const moveLoginFocusWithArrow = (event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+
+            const currentIndex = loginArrowFocusOrder.indexOf(document.activeElement);
+            if (currentIndex === -1) return;
+
+            event.preventDefault();
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            const nextIndex = (currentIndex + step + loginArrowFocusOrder.length) % loginArrowFocusOrder.length;
+            loginArrowFocusOrder[nextIndex].focus();
+        };
+
+        loginArrowFocusOrder.forEach((element) => {
+            element.addEventListener('keydown', moveLoginFocusWithArrow);
+            element.addEventListener('focus', () => {
+                setLoginButtonArrowHoverEffect(element === loginSubmitBtn);
+            });
+            element.addEventListener('blur', () => {
+                if (element === loginSubmitBtn) setLoginButtonArrowHoverEffect(false);
+            });
+        });
 
         togglePasswordBtn.onclick = () => {
             const isHidden = loginPasswordInput.type === 'password';
