@@ -9,6 +9,11 @@
 <body class="auth-page">
     <div class="auth-container">
         <div class="form-card auth-card">
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.75rem;">
+                <button type="button" id="dark-mode-toggle" title="Toggle Theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
             <div class="sidebar-header" style="text-align: center; margin-bottom: 2rem;">
                 <div class="logo" style="color: var(--primary-indigo); justify-content: center; font-size: 2.25rem;">
                     <i class="fas fa-check-circle"></i> Resolvo
@@ -73,6 +78,29 @@
 
     <script src="auth.js"></script>
     <script>
+        const initTheme = () => {
+            const body = document.body;
+            const toggle = document.getElementById('dark-mode-toggle');
+            const savedTheme = localStorage.getItem('theme') || 'light';
+
+            if (savedTheme === 'dark') {
+                body.classList.add('dark-mode');
+                if (toggle) toggle.innerHTML = '<i class="fas fa-sun"></i>';
+            } else if (toggle) {
+                toggle.innerHTML = '<i class="fas fa-moon"></i>';
+            }
+
+            if (toggle) {
+                toggle.addEventListener('click', () => {
+                    const isDark = body.classList.toggle('dark-mode');
+                    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+                    toggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+                });
+            }
+        };
+
+        initTheme();
+
         const forgotLink = document.getElementById('forgot-password-link');
         const loginEmailInput = document.getElementById('login-email');
         const loginPasswordInput = document.getElementById('login-password');
