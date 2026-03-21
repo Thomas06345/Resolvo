@@ -17,7 +17,14 @@ exports.register = async (req, res) => {
 
         await user.save();
 
-        const payload = { user: { id: user.id, role: user.role } };
+        const payload = { 
+            user: { 
+                id: user.id, 
+                role: user.role,
+                department: user.department,
+                class: user.class
+            } 
+        };
         jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '24h' }, (err, token) => {
             if (err) throw err;
             res.json({ 
@@ -61,7 +68,14 @@ exports.login = async (req, res) => {
             batch: user.batch
         };
 
-        const payload = { user: { id: user.id, role: user.role } };
+        const payload = { 
+            user: { 
+                id: user.id, 
+                role: user.role,
+                department: user.department,
+                class: user.class
+            } 
+        };
         jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '24h' }, (err, token) => {
             if (err) throw err;
             res.json({ token, user: userResponse });

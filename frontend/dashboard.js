@@ -22,7 +22,10 @@ if (user && token) {
     const dashboardPages = ['student-dashboard.html', 'faculty-dashboard.html', 'hod-dashboard.html', 'admin-dashboard.html', 'dashboard.html'];
     
     if (dashboardPages.includes(currentPage) && currentPage !== targetPage) {
-        window.location.href = targetPage;
+        // Prevent infinite redirection loops
+        if (currentPage === 'dashboard.html' || (dashboardPages.includes(currentPage) && currentPage !== targetPage)) {
+            window.location.href = targetPage;
+        }
     }
 }
 
@@ -159,7 +162,15 @@ const loadIssues = async () => {
         else if (user.role === 'Admin') endpoint = `${API_URL}/issues/admin`;
 
         const res = await fetch(endpoint, { headers: { 'x-auth-token': token } });
-        const issues = await res.json();
+        const data = await res.json();
+        
+        let issues = [];
+        if (user.role === 'Student') {
+            // Student API returns { ownIssues, publicIssues }
+            issues = [...(data.ownIssues || []), ...(data.publicIssues || [])];
+        } else {
+            issues = data;
+        }
         
         updateStats(issues);
 
@@ -233,7 +244,7 @@ const updateStats = (issues = []) => {
         pending: issues.filter(i => i.status === 'Pending').length,
         inProgress: issues.filter(i => i.status === 'In Progress').length,
         resolved: issues.filter(i => i.status === 'Resolved').length,
-        forwarded: issues.filter(i => i.status === 'Escalated').length
+        forwarded: issues.filter(i => i.status === 'Forwarded' || i.status === 'Escalated').length
     };
 
     if (document.getElementById('stat-total')) document.getElementById('stat-total').innerText = stats.total;
@@ -265,6 +276,7 @@ const handleIssueSubmit = async (e) => {
     const category = document.getElementById('issue-category').value;
     const description = document.getElementById('issue-desc').value;
     const proofFile = document.getElementById('issue-proof') ? document.getElementById('issue-proof').files[0] : null;
+    const visibility = document.querySelector('input[name="visibility"]:checked') ? document.querySelector('input[name="visibility"]:checked').value : 'public';
 
     try {
         // Prepare data. If there is a file, use FormData.
@@ -277,10 +289,11 @@ const handleIssueSubmit = async (e) => {
             body.append('title', title);
             body.append('category', category);
             body.append('description', description);
+            body.append('visibility', visibility);
             body.append('proof', proofFile);
             // No 'Content-Type' header here, fetch will set it for FormData
         } else {
-            body = JSON.stringify({ title, description, category });
+            body = JSON.stringify({ title, description, category, visibility });
             headers['Content-Type'] = 'application/json';
         }
 
@@ -355,7 +368,7 @@ window.updateIssueStatus = async (id, status) => {
                 } else if (currentDashboard.includes('role-admin')) {
                     if (window.loadAdminIssues) window.loadAdminIssues();
                 } else {
-                    location.reload();
+                    console.log('Update successful');
                 }
             }
         } else {
@@ -390,7 +403,7 @@ window.escalateIssue = async (id) => {
                 } else if (currentDashboard.includes('role-admin')) {
                     if (window.loadAdminIssues) window.loadAdminIssues();
                 } else {
-                    location.reload();
+                    console.log('Forwarded successful');
                 }
             }
         } else {

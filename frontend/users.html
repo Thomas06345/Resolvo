@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management | Admin | Resolvo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="role-admin">
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-shield-alt"></i> Resolvo Admin</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="admin-dashboard.html" class="logo">
+                    <i class="fas fa-shield-alt"></i> Admin
+                </a>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="admin-dashboard.html" class="menu-item">
+                    <i class="fas fa-chart-pie"></i><span>Dashboard</span>
+                </a>
+                <a href="admin-issues.html" class="menu-item">
+                    <i class="fas fa-globe"></i><span>All Issues</span>
+                </a>
+                <a href="users.html" class="menu-item active">
+                    <i class="fas fa-user-shield"></i><span>Users</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header">
+                <div class="header-title">
+                    <h1>User Management</h1>
+                    <p>Manage all users in the system</p>
+                </div>
+            </header>
+
+            <div class="section-header">
+                <h2 class="section-title">All Registered Users</h2>
+                <button class="btn btn-primary" style="font-size: 0.85rem;" onclick="loadUsers()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+            
+            <div class="table-container dark-admin-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Department</th>
+                            <th>Class/Batch</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table">
+                        <!-- Dynamic content -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script>
+        const loadUsers = async () => {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch('/api/users', { headers: { 'x-auth-token': token } });
+                const users = await res.json();
+                
+                const table = document.getElementById('users-table');
+                table.innerHTML = '';
+
+                users.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><div style="font-weight: 600;">${user.name}</div></td>
+                        <td>${user.email}</td>
+                        <td><span class="badge" style="background: var(--bg-main); color: var(--text-secondary); border: 1px solid var(--border-color);">${user.role}</span></td>
+                        <td>${user.department || 'N/A'}</td>
+                        <td>${user.class || user.batch || 'N/A'}</td>
+                    `;
+                    table.appendChild(row);
+                });
+            } catch (err) { console.error(err); }
+        };
+        document.addEventListener('DOMContentLoaded', loadUsers);
+    </script>
+</body>
+</html>

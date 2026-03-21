@@ -97,6 +97,20 @@
                         </p>
                     </div>
 
+                    <div class="form-group" style="margin-top: 1.5rem; padding: 1rem; background: var(--bg-main); border-radius: var(--radius-md);">
+                        <label style="display: block; margin-bottom: 0.75rem; font-weight: 600;">Issue Visibility</label>
+                        <div style="display: flex; gap: 2rem;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                <input type="radio" name="visibility" value="public" checked style="width: auto;">
+                                <span>Public (Share with others)</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                <input type="radio" name="visibility" value="private" style="width: auto;">
+                                <span>Private (Only for authorities)</span>
+                            </label>
+                        </div>
+                    </div>
+
                     <div style="display: flex; gap: 1rem; margin-top: 2.5rem;">
                         <button type="submit" class="btn btn-primary" style="flex: 2; justify-content: center;">
                             Submit Issue <i class="fas fa-paper-plane"></i>

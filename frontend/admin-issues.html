@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Issues | Admin | Resolvo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="role-admin">
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-shield-alt"></i> Resolvo Admin</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="admin-dashboard.html" class="logo">
+                    <i class="fas fa-shield-alt"></i> Admin
+                </a>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="admin-dashboard.html" class="menu-item">
+                    <i class="fas fa-chart-pie"></i><span>Dashboard</span>
+                </a>
+                <a href="admin-issues.html" class="menu-item active">
+                    <i class="fas fa-globe"></i><span>All Issues</span>
+                </a>
+                <a href="users.html" class="menu-item">
+                    <i class="fas fa-user-shield"></i><span>Users</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header">
+                <div class="header-title">
+                    <h1>System Issues Management</h1>
+                    <p>Complete overview of all campus issues</p>
+                </div>
+            </header>
+
+            <div class="section-header">
+                <h2 class="section-title">All Issues</h2>
+                <button class="btn btn-primary" style="font-size: 0.85rem;" onclick="loadAdminIssues()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+            
+            <div class="table-container dark-admin-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Issue ID</th>
+                            <th>Title</th>
+                            <th>Reporter</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-issues-table">
+                        <!-- Dynamic content -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script>
+        const loadAdminIssues = async () => {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch('/api/issues/admin', { headers: { 'x-auth-token': token } });
+                const issues = await res.json();
+                
+                const table = document.getElementById('admin-issues-table');
+                table.innerHTML = '';
+
+                issues.forEach(issue => {
+                    const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                    const row = document.createElement('tr');
+                    
+                    row.innerHTML = `
+                        <td><code style="color: var(--text-muted);">#${issue._id.substring(0, 8)}</code></td>
+                        <td>
+                            <div style="font-weight: 600;">${issue.title}</div>
+                        </td>
+                        <td>${issue.createdBy ? issue.createdBy.name : 'Unknown'}</td>
+                        <td>${issue.category}</td>
+                        <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
+                        <td>
+                            <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.7rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
+                                Resolve
+                            </button>
+                        </td>
+                    `;
+                    table.appendChild(row);
+                });
+            } catch (err) { console.error(err); }
+        };
+        document.addEventListener('DOMContentLoaded', loadAdminIssues);
+    </script>
+</body>
+</html>

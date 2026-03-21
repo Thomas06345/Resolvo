@@ -3,7 +3,7 @@ const User = require('../models/User');
 
 exports.createIssue = async (req, res) => {
     // If it's a file upload (multer), the body fields are still accessible via req.body
-    const { title, description, category } = req.body;
+    const { title, description, category, visibility } = req.body;
     const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
     try {
@@ -27,6 +27,7 @@ exports.createIssue = async (req, res) => {
             class: student.class,
             assignedTo: advisor ? advisor.id : null,
             escalationLevel: 1,
+            visibility: visibility || 'public',
             history: [{ action: 'Created', actor: req.user.id }]
         });
 
@@ -121,16 +122,14 @@ exports.updateStatus = async (req, res) => {
         let issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 
-        const creator = await User.findById(issue.createdBy);
-
-        // Authorization logic
+        // Authorization logic - using fields stored in the issue model for stability
         let isAuthorized = false;
         if (req.user.role === 'Admin') {
             isAuthorized = true;
-        } else if (req.user.role === 'HoD' && creator.department === req.user.department) {
+        } else if (req.user.role === 'HoD' && issue.department === req.user.department) {
             isAuthorized = true;
         } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
-                   (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (creator.department === req.user.department && creator.class === req.user.class))) {
+                   (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (issue.department === req.user.department && issue.class === req.user.class))) {
             isAuthorized = true;
         } else if (req.user.role === 'Student' && issue.createdBy.toString() === req.user.id) {
             isAuthorized = true;
@@ -160,16 +159,14 @@ exports.escalateIssue = async (req, res) => {
         let issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 
-        const creator = await User.findById(issue.createdBy);
-
-        // Authorization check for escalation
+        // Authorization check for escalation - using fields stored in the issue model
         let isAuthorized = false;
         if (req.user.role === 'Admin') {
             isAuthorized = true;
-        } else if (req.user.role === 'HoD' && creator.department === req.user.department) {
+        } else if (req.user.role === 'HoD' && issue.department === req.user.department) {
             isAuthorized = true;
         } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
-                   (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (creator.department === req.user.department && creator.class === req.user.class))) {
+                   (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (issue.department === req.user.department && issue.class === req.user.class))) {
             isAuthorized = true;
         }
 
@@ -191,7 +188,7 @@ exports.escalateIssue = async (req, res) => {
 
         let query = { role: nextRole };
         if (nextRole === 'HoD') {
-            query.department = creator.department;
+            query.department = issue.department;
         }
         // For Admin, we just find any admin
 

@@ -37,8 +37,10 @@ if (document.getElementById('register-form')) {
             });
             const data = await res.json();
             if (data.token) {
-                alert('Registration successful! Please login.');
-                window.location.reload();
+                // Instead of location.reload(), redirect or update UI
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                window.location.href = 'dashboard.html';
             } else {
                 alert(data.msg || 'Registration failed');
             }
@@ -62,7 +64,8 @@ if (document.getElementById('login-form')) {
                 body: JSON.stringify({ email, password })
             });
             const data = await res.json();
-            if (data.token) {
+            if (res.ok) {
+                // Handle login success
                 localStorage.setItem('token', data.token);
                 localStorage.setItem('user', JSON.stringify(data.user));
                 window.location.href = 'dashboard.html';
