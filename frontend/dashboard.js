@@ -11,7 +11,7 @@ if (!token && !window.location.pathname.endsWith('index.html') && !window.locati
 // Role-based protection
 const currentPath = window.location.pathname;
 if (user && token) {
-    if (currentPath.includes('student-dashboard.html') && user.role !== 'Student') {
+    if ((currentPath.includes('student-dashboard.html') || currentPath.endsWith('dashboard.html')) && user.role !== 'Student') {
         redirectByRole(user.role);
     } else if (currentPath.includes('faculty-dashboard.html') && !['Faculty', 'Faculty Advisor'].includes(user.role)) {
         redirectByRole(user.role);

@@ -46,8 +46,6 @@ exports.getIssues = async (req, res) => {
                 $or: [
                     { assignedTo: req.user.id },
                     { 
-                        status: { $in: ['Pending', 'In Progress'] },
-                        // Find issues from students in same dept and class
                         createdBy: { $in: await User.find({ department: faculty.department, class: faculty.class }).distinct('_id') }
                     }
                 ]
@@ -58,7 +56,6 @@ exports.getIssues = async (req, res) => {
                 $or: [
                     { assignedTo: req.user.id },
                     { 
-                        status: 'Escalated',
                         createdBy: { $in: await User.find({ department: hod.department }).distinct('_id') }
                     }
                 ]

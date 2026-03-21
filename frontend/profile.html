@@ -21,15 +21,10 @@
                     <i class="fas fa-check-circle"></i> Resolvo
                 </a>
             </div>
-            <nav class="sidebar-menu">
+            <nav class="sidebar-menu" id="role-sidebar-menu">
+                <!-- Dynamic Menu based on role -->
                 <a href="dashboard.html" class="menu-item">
                     <i class="fas fa-th-large"></i><span>Dashboard</span>
-                </a>
-                <a href="submit-issue.html" class="menu-item">
-                    <i class="fas fa-plus-circle"></i><span>Submit Issue</span>
-                </a>
-                <a href="my-issues.html" class="menu-item">
-                    <i class="fas fa-list-check"></i><span>My Issues</span>
                 </a>
                 <a href="profile.html" class="menu-item active">
                     <i class="fas fa-user-circle"></i><span>Profile</span>
@@ -166,6 +161,56 @@
             const user = JSON.parse(localStorage.getItem('user'));
             const token = localStorage.getItem('token');
             if (user) {
+                // Set body class for role-based sidebar color
+                document.body.className = `role-${user.role.toLowerCase().replace(' ', '-')}`;
+                
+                // Dynamic Sidebar Menu Items
+                const sidebarMenu = document.getElementById('role-sidebar-menu');
+                let menuHtml = `
+                    <a href="dashboard.html" class="menu-item">
+                        <i class="fas fa-th-large"></i><span>Dashboard</span>
+                    </a>
+                `;
+
+                if (user.role === 'Student') {
+                    menuHtml += `
+                        <a href="submit-issue.html" class="menu-item">
+                            <i class="fas fa-plus-circle"></i><span>Submit Issue</span>
+                        </a>
+                        <a href="my-issues.html" class="menu-item">
+                            <i class="fas fa-list-check"></i><span>My Issues</span>
+                        </a>
+                    `;
+                } else if (user.role === 'Faculty' || user.role === 'Faculty Advisor' || user.role === 'FACULTY') {
+                    menuHtml += `
+                        <a href="assigned-issues.html" class="menu-item">
+                            <i class="fas fa-tasks"></i><span>Assigned Issues</span>
+                        </a>
+                    `;
+                } else if (user.role === 'HoD' || user.role === 'HOD') {
+                    menuHtml += `
+                        <a href="department-issues.html" class="menu-item">
+                            <i class="fas fa-building"></i><span>Department Issues</span>
+                        </a>
+                    `;
+                } else if (user.role === 'Admin') {
+                    menuHtml += `
+                        <a href="all-issues.html" class="menu-item">
+                            <i class="fas fa-globe"></i><span>All Issues</span>
+                        </a>
+                        <a href="user-management.html" class="menu-item">
+                            <i class="fas fa-user-shield"></i><span>Users</span>
+                        </a>
+                    `;
+                }
+
+                menuHtml += `
+                    <a href="profile.html" class="menu-item active">
+                        <i class="fas fa-user-circle"></i><span>Profile</span>
+                    </a>
+                `;
+                sidebarMenu.innerHTML = menuHtml;
+
                 // Populate profile display
                 updateProfileUI(user);
                 
@@ -283,6 +328,9 @@
 
             if (document.getElementById('user-name-display-header')) {
                 document.getElementById('user-name-display-header').textContent = user.name;
+            }
+            if (document.getElementById('user-role-display-header')) {
+                document.getElementById('user-role-display-header').textContent = user.role;
             }
             if (document.getElementById('user-avatar-initials-header')) {
                 document.getElementById('user-avatar-initials-header').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
