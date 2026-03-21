@@ -248,7 +248,8 @@ const updateStats = (issues = []) => {
         pending: issues.filter(i => i.status === 'Pending').length,
         inProgress: issues.filter(i => i.status === 'In Progress').length,
         resolved: issues.filter(i => i.status === 'Resolved').length,
-        forwarded: issues.filter(i => i.status === 'Forwarded' || i.status === 'Escalated').length
+        forwarded: issues.filter(i => i.status === 'Forwarded' || i.status === 'Escalated').length,
+        forwardedToMe: issues.filter(i => i.escalationLevel >= 2).length // Specifically for HoD
     };
 
     if (document.getElementById('stat-total')) document.getElementById('stat-total').innerText = stats.total;
@@ -262,9 +263,9 @@ const updateStats = (issues = []) => {
     if (document.getElementById('stat-system-pending')) document.getElementById('stat-system-pending').innerText = stats.pending;
     if (document.getElementById('stat-system-resolved')) document.getElementById('stat-system-resolved').innerText = stats.resolved;
     
-    // For HoD
+    // For HoD & Faculty Specific Stats
     if (document.getElementById('stat-dept-total')) document.getElementById('stat-dept-total').innerText = stats.total;
-    if (document.getElementById('stat-forwarded-to-me')) document.getElementById('stat-forwarded-to-me').innerText = stats.forwarded;
+    if (document.getElementById('stat-forwarded-to-me')) document.getElementById('stat-forwarded-to-me').innerText = stats.forwardedToMe;
     if (document.getElementById('stat-dept-resolved')) document.getElementById('stat-dept-resolved').innerText = stats.resolved;
 };
 
