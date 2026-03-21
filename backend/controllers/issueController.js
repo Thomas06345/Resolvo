@@ -44,7 +44,12 @@ exports.getIssues = async (req, res) => {
         if (req.user.role === 'Student') {
             issues = await Issue.find({ createdBy: req.user.id }).populate('assignedTo', 'name role');
         } else if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
-            issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'name username class batch');
+            issues = await Issue.find({
+                $or: [
+                    { assignedTo: req.user.id },
+                    { department: req.user.department, class: req.user.class }
+                ]
+            }).populate('createdBy', 'name username class batch');
         } else if (req.user.role === 'HoD') {
             issues = await Issue.find({ department: req.user.department }).populate('createdBy', 'name username class batch');
         } else if (req.user.role === 'Admin') {
@@ -70,7 +75,12 @@ exports.getStudentIssues = async (req, res) => {
 
 exports.getFacultyIssues = async (req, res) => {
     try {
-        const issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'name username class batch');
+        const issues = await Issue.find({
+            $or: [
+                { assignedTo: req.user.id },
+                { department: req.user.department, class: req.user.class }
+            ]
+        }).populate('createdBy', 'name username class batch');
         res.json(issues);
     } catch (err) {
         res.status(500).send('Server Error');
