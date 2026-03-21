@@ -45,14 +45,24 @@ exports.getIssues = async (req, res) => {
         if (req.user.role === 'Student') {
             issues = await Issue.find({ createdBy: req.user.id }).populate('assignedTo', 'name role');
         } else if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
+            // Find students in this faculty's class
+            const studentIds = await User.find({ department: req.user.department, class: req.user.class }).distinct('_id');
             issues = await Issue.find({
                 $or: [
                     { assignedTo: req.user.id },
-                    { department: req.user.department, class: req.user.class }
+                    { department: req.user.department, class: req.user.class },
+                    { createdBy: { $in: studentIds } }
                 ]
             }).populate('createdBy', 'name username class batch');
         } else if (req.user.role === 'HoD') {
-            issues = await Issue.find({ department: req.user.department }).populate('createdBy', 'name username class batch');
+            // Find all students in this department
+            const studentIds = await User.find({ department: req.user.department }).distinct('_id');
+            issues = await Issue.find({ 
+                $or: [
+                    { department: req.user.department },
+                    { createdBy: { $in: studentIds } }
+                ]
+            }).populate('createdBy', 'name username class batch');
         } else if (req.user.role === 'Admin') {
             issues = await Issue.find().populate('createdBy', 'name username class batch');
         } else {
@@ -86,10 +96,12 @@ exports.getStudentIssues = async (req, res) => {
 
 exports.getFacultyIssues = async (req, res) => {
     try {
+        const studentIds = await User.find({ department: req.user.department, class: req.user.class }).distinct('_id');
         const issues = await Issue.find({
             $or: [
                 { assignedTo: req.user.id },
-                { department: req.user.department, class: req.user.class }
+                { department: req.user.department, class: req.user.class },
+                { createdBy: { $in: studentIds } }
             ]
         }).populate('createdBy', 'name username class batch');
         res.json(issues);
@@ -100,7 +112,13 @@ exports.getFacultyIssues = async (req, res) => {
 
 exports.getHodIssues = async (req, res) => {
     try {
-        const issues = await Issue.find({ department: req.user.department }).populate('createdBy', 'name username class batch');
+        const studentIds = await User.find({ department: req.user.department }).distinct('_id');
+        const issues = await Issue.find({ 
+            $or: [
+                { department: req.user.department },
+                { createdBy: { $in: studentIds } }
+            ]
+        }).populate('createdBy', 'name username class batch');
         res.json(issues);
     } catch (err) {
         res.status(500).send('Server Error');
