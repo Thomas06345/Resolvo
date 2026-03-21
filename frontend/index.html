@@ -30,7 +30,12 @@
                         <label for="login-password" style="margin-bottom: 0;">Password</label>
                         <a href="#" id="forgot-password-link" style="font-size: 0.85rem; color: var(--primary-indigo); font-weight: 500;">Forgot?</a>
                     </div>
-                    <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+                    <div style="position: relative;">
+                        <input type="password" id="login-password" class="form-control" placeholder="••••••••" style="padding-right: 5.5rem;" required>
+                        <button type="button" id="toggle-password-visibility" aria-label="Show password" style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--primary-indigo); font-weight: 600; cursor: pointer; font-size: 0.85rem;">
+                            Show
+                        </button>
+                    </div>
                 </div>
                 
                 <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
@@ -69,9 +74,18 @@
     <script src="auth.js"></script>
     <script>
         const forgotLink = document.getElementById('forgot-password-link');
+        const loginPasswordInput = document.getElementById('login-password');
+        const togglePasswordBtn = document.getElementById('toggle-password-visibility');
         const forgotModal = document.getElementById('forgot-password-modal');
         const closeModal = forgotModal.querySelector('.close-modal');
         const forgotForm = document.getElementById('forgot-password-form');
+
+        togglePasswordBtn.onclick = () => {
+            const isHidden = loginPasswordInput.type === 'password';
+            loginPasswordInput.type = isHidden ? 'text' : 'password';
+            togglePasswordBtn.textContent = isHidden ? 'Hide' : 'Show';
+            togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        };
 
         forgotLink.onclick = (e) => {
             e.preventDefault();
