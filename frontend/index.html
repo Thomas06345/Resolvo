@@ -9,6 +9,11 @@
 <body class="auth-page">
     <div class="auth-container">
         <div class="form-card auth-card">
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.75rem;">
+                <button type="button" id="dark-mode-toggle" title="Toggle Theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
             <div class="sidebar-header" style="text-align: center; margin-bottom: 2rem;">
                 <div class="logo" style="color: var(--primary-indigo); justify-content: center; font-size: 2.25rem;">
                     <i class="fas fa-check-circle"></i> Resolvo
@@ -30,10 +35,15 @@
                         <label for="login-password" style="margin-bottom: 0;">Password</label>
                         <a href="#" id="forgot-password-link" style="font-size: 0.85rem; color: var(--primary-indigo); font-weight: 500;">Forgot?</a>
                     </div>
-                    <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+                    <div style="position: relative;">
+                        <input type="password" id="login-password" class="form-control" placeholder="••••••••" style="padding-right: 5.5rem;" required>
+                        <button type="button" id="toggle-password-visibility" aria-label="Show password" style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--primary-indigo); font-weight: 600; cursor: pointer; font-size: 0.85rem;">
+                            Show
+                        </button>
+                    </div>
                 </div>
                 
-                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+                <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
                     Sign In <i class="fas fa-arrow-right"></i>
                 </button>
             </form>
@@ -68,10 +78,73 @@
 
     <script src="auth.js"></script>
     <script>
+        const initTheme = () => {
+            const body = document.body;
+            const toggle = document.getElementById('dark-mode-toggle');
+            const savedTheme = localStorage.getItem('theme') || 'light';
+
+            if (savedTheme === 'dark') {
+                body.classList.add('dark-mode');
+                if (toggle) toggle.innerHTML = '<i class="fas fa-sun"></i>';
+            } else if (toggle) {
+                toggle.innerHTML = '<i class="fas fa-moon"></i>';
+            }
+
+            if (toggle) {
+                toggle.addEventListener('click', () => {
+                    const isDark = body.classList.toggle('dark-mode');
+                    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+                    toggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+                });
+            }
+        };
+
+        initTheme();
+
         const forgotLink = document.getElementById('forgot-password-link');
+        const loginEmailInput = document.getElementById('login-email');
+        const loginPasswordInput = document.getElementById('login-password');
+        const loginSubmitBtn = document.getElementById('login-submit-btn');
+        const togglePasswordBtn = document.getElementById('toggle-password-visibility');
         const forgotModal = document.getElementById('forgot-password-modal');
         const closeModal = forgotModal.querySelector('.close-modal');
         const forgotForm = document.getElementById('forgot-password-form');
+        const loginArrowFocusOrder = [loginEmailInput, loginPasswordInput, loginSubmitBtn];
+
+        const setLoginButtonArrowHoverEffect = (isActive) => {
+            loginSubmitBtn.style.transform = isActive ? 'translateY(-2px)' : '';
+            loginSubmitBtn.style.boxShadow = isActive ? '0 6px 20px rgba(79, 70, 229, 0.4)' : '';
+            loginSubmitBtn.style.filter = isActive ? 'brightness(1.1)' : '';
+        };
+
+        const moveLoginFocusWithArrow = (event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+
+            const currentIndex = loginArrowFocusOrder.indexOf(document.activeElement);
+            if (currentIndex === -1) return;
+
+            event.preventDefault();
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            const nextIndex = (currentIndex + step + loginArrowFocusOrder.length) % loginArrowFocusOrder.length;
+            loginArrowFocusOrder[nextIndex].focus();
+        };
+
+        loginArrowFocusOrder.forEach((element) => {
+            element.addEventListener('keydown', moveLoginFocusWithArrow);
+            element.addEventListener('focus', () => {
+                setLoginButtonArrowHoverEffect(element === loginSubmitBtn);
+            });
+            element.addEventListener('blur', () => {
+                if (element === loginSubmitBtn) setLoginButtonArrowHoverEffect(false);
+            });
+        });
+
+        togglePasswordBtn.onclick = () => {
+            const isHidden = loginPasswordInput.type === 'password';
+            loginPasswordInput.type = isHidden ? 'text' : 'password';
+            togglePasswordBtn.textContent = isHidden ? 'Hide' : 'Show';
+            togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        };
 
         forgotLink.onclick = (e) => {
             e.preventDefault();
