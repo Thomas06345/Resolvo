@@ -66,8 +66,18 @@ exports.getIssues = async (req, res) => {
 
 exports.getStudentIssues = async (req, res) => {
     try {
-        const issues = await Issue.find({ createdBy: req.user.id }).populate('assignedTo', 'name role');
-        res.json(issues);
+        const ownIssues = await Issue.find({ createdBy: req.user.id })
+            .populate('assignedTo', 'name role')
+            .sort({ createdAt: -1 });
+
+        const publicIssues = await Issue.find({ 
+            visibility: 'public', 
+            createdBy: { $ne: req.user.id } 
+        })
+        .select('title category status votes createdAt')
+        .sort({ votes: -1, createdAt: -1 });
+
+        res.json({ ownIssues, publicIssues });
     } catch (err) {
         res.status(500).send('Server Error');
     }
@@ -119,7 +129,7 @@ exports.updateStatus = async (req, res) => {
             isAuthorized = true;
         } else if (req.user.role === 'HoD' && creator.department === req.user.department) {
             isAuthorized = true;
-        } else if ((req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') && 
+        } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
                    (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (creator.department === req.user.department && creator.class === req.user.class))) {
             isAuthorized = true;
         } else if (req.user.role === 'Student' && issue.createdBy.toString() === req.user.id) {
@@ -158,7 +168,7 @@ exports.escalateIssue = async (req, res) => {
             isAuthorized = true;
         } else if (req.user.role === 'HoD' && creator.department === req.user.department) {
             isAuthorized = true;
-        } else if ((req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') && 
+        } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
                    (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (creator.department === req.user.department && creator.class === req.user.class))) {
             isAuthorized = true;
         }

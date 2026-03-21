@@ -307,6 +307,27 @@ const handleIssueSubmit = async (e) => {
 };
 
 // --- GLOBAL ACTIONS ---
+const showNotification = (message, type = 'success') => {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.innerHTML = `
+        <div class="notification-content">
+            <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
+            <span>${message}</span>
+        </div>
+    `;
+    document.body.appendChild(notification);
+    
+    // Animate in
+    setTimeout(() => notification.classList.add('show'), 10);
+    
+    // Remove after 3s
+    setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+};
+
 window.updateIssueStatus = async (id, status) => {
     try {
         const res = await fetch(`${API_URL}/issues/status/${id}`, {
@@ -318,15 +339,14 @@ window.updateIssueStatus = async (id, status) => {
             body: JSON.stringify({ status })
         });
         if (res.ok) {
+            showNotification(`Issue marked as ${status}`);
             // Find and call the appropriate loading function for the current page
             if (typeof loadIssues === 'function' && document.getElementById('issues-list')) {
                 loadIssues();
             } else if (typeof loadDashboardData === 'function') {
                 loadDashboardData();
             } else {
-                // If no specific function found, look for page-specific elements to update
                 console.log('Update successful, refreshing dashboard data');
-                // Instead of location.reload(), we'll trigger a custom event or call a common init
                 const currentDashboard = document.querySelector('body').className;
                 if (currentDashboard.includes('role-faculty')) {
                     if (window.loadFacultyIssues) window.loadFacultyIssues();
@@ -335,15 +355,16 @@ window.updateIssueStatus = async (id, status) => {
                 } else if (currentDashboard.includes('role-admin')) {
                     if (window.loadAdminIssues) window.loadAdminIssues();
                 } else {
-                    location.reload(); // Last resort
+                    location.reload();
                 }
             }
         } else {
             const data = await res.json();
-            alert(data.msg || 'Update failed');
+            showNotification(data.msg || 'Update failed', 'error');
         }
     } catch (err) {
         console.error(err);
+        showNotification('Server error', 'error');
     }
 };
 
@@ -354,7 +375,7 @@ window.escalateIssue = async (id) => {
             headers: { 'x-auth-token': token }
         });
         if (res.ok) {
-            alert('Issue forwarded successfully!');
+            showNotification('Issue forwarded successfully!');
             // Find and call the appropriate loading function for the current page
             if (typeof loadIssues === 'function' && document.getElementById('issues-list')) {
                 loadIssues();
@@ -369,14 +390,15 @@ window.escalateIssue = async (id) => {
                 } else if (currentDashboard.includes('role-admin')) {
                     if (window.loadAdminIssues) window.loadAdminIssues();
                 } else {
-                    location.reload(); // Last resort
+                    location.reload();
                 }
             }
         } else {
             const data = await res.json();
-            alert(data.msg || 'Escalation failed');
+            showNotification(data.msg || 'Escalation failed', 'error');
         }
     } catch (err) {
         console.error(err);
+        showNotification('Server error', 'error');
     }
 };

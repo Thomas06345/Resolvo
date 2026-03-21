@@ -64,86 +64,112 @@
                 </div>
             </header>
 
-            <!-- Filters (Optional, added for professional look) -->
+            <!-- Issues Section -->
             <div class="section-header">
-                <h2 class="section-title">All Issues</h2>
-                <div style="display: flex; gap: 0.75rem;">
-                    <select class="form-control" style="width: auto; padding: 0.4rem 1rem; font-size: 0.85rem;">
-                        <option>All Status</option>
-                        <option>Pending</option>
-                        <option>In Progress</option>
-                        <option>Resolved</option>
-                    </select>
-                </div>
+                <h2 class="section-title">My Submitted Issues</h2>
+            </div>
+            <div id="my-issues-list" class="issue-list">
+                <!-- Own issues will be loaded here -->
             </div>
 
-            <!-- Issues List -->
-            <div id="my-issues-list" class="issue-list">
-                <!-- Issues will be loaded here -->
-                <div class="empty-state">
-                    <i class="fas fa-clipboard-list"></i>
-                    <p>You haven't reported any issues yet.</p>
-                    <a href="submit-issue.html" class="btn btn-primary" style="margin-top: 1.5rem; padding: 0.6rem 1.5rem; font-size: 0.9rem;">
-                        Submit Your First Issue
-                    </a>
-                </div>
+            <div class="section-header" style="margin-top: 3rem;">
+                <h2 class="section-title">Public Issues</h2>
+                <p style="font-size: 0.9rem; color: var(--text-secondary);">Issues submitted by others (Priority by Upvotes)</p>
+            </div>
+            <div id="public-issues-list" class="issue-list">
+                <!-- Public issues will be loaded here -->
             </div>
         </main>
     </div>
 
     <script src="dashboard.js"></script>
     <script>
-        // Specific logic for My Issues page
         document.addEventListener('DOMContentLoaded', async () => {
-            const list = document.getElementById('my-issues-list');
-            if (!list) return;
-
+            const myList = document.getElementById('my-issues-list');
+            const publicList = document.getElementById('public-issues-list');
             const user = JSON.parse(localStorage.getItem('user'));
             const token = localStorage.getItem('token');
             if (!user || !token) return;
 
-            try {
-                const res = await fetch('/api/issues', {
-                    headers: { 'x-auth-token': token }
-                });
-                const allIssues = await res.json();
-                
-                // Filter issues created by the current user
-                const myIssues = allIssues.filter(issue => {
-                    const creatorId = typeof issue.createdBy === 'object' ? issue.createdBy._id : issue.createdBy;
-                    return creatorId === user.id;
-                });
-
-                if (myIssues.length > 0) {
-                    list.innerHTML = '';
-                    myIssues.forEach(issue => {
-                        const statusClass = issue.status.toLowerCase().replace(' ', '-');
-                        const row = document.createElement('div');
-                        row.className = 'issue-row';
-                        row.innerHTML = `
-                            <div class="issue-icon">
-                                <i class="fas fa-file-alt"></i>
-                            </div>
-                            <div class="issue-content">
-                                <h4>${issue.title}</h4>
-                                <div class="issue-meta">
-                                    <span><i class="fas fa-tag"></i> ${issue.category}</span>
-                                    <span><i class="fas fa-calendar"></i> ${new Date(issue.createdAt).toLocaleDateString()}</span>
-                                </div>
-                            </div>
-                            <div>
-                                <span class="badge badge-${statusClass}">${issue.status}</span>
-                            </div>
-                            <div class="issue-time">
-                                ${new Date(issue.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </div>
-                        `;
-                        list.appendChild(row);
+            const loadIssues = async () => {
+                try {
+                    const res = await fetch('/api/issues/student', {
+                        headers: { 'x-auth-token': token }
                     });
+                    const { ownIssues, publicIssues } = await res.json();
+                    
+                    // Render Own Issues
+                    if (ownIssues.length > 0) {
+                        myList.innerHTML = '';
+                        ownIssues.forEach(issue => {
+                            const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                            const div = document.createElement('div');
+                            div.className = 'issue-row';
+                            div.innerHTML = `
+                                <div class="issue-icon"><i class="fas fa-user-edit"></i></div>
+                                <div class="issue-content">
+                                    <h4>${issue.title}</h4>
+                                    <div class="issue-meta">
+                                        <span><i class="fas fa-tag"></i> ${issue.category}</span>
+                                        <span><i class="fas fa-calendar"></i> ${new Date(issue.createdAt).toLocaleDateString()}</span>
+                                    </div>
+                                </div>
+                                <div><span class="badge badge-${statusClass}">${issue.status}</span></div>
+                                <div class="issue-time">${issue.votes || 0} Upvotes</div>
+                            `;
+                            myList.appendChild(div);
+                        });
+                    } else {
+                        myList.innerHTML = '<div class="empty-state"><p>No issues submitted yet.</p></div>';
+                    }
+
+                    // Render Public Issues
+                    if (publicIssues.length > 0) {
+                        publicList.innerHTML = '';
+                        publicIssues.forEach(issue => {
+                            const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                            const div = document.createElement('div');
+                            div.className = 'issue-row';
+                            div.innerHTML = `
+                                <div class="issue-icon" style="color: var(--primary-indigo);"><i class="fas fa-bullhorn"></i></div>
+                                <div class="issue-content">
+                                    <h4>${issue.title}</h4>
+                                    <div class="issue-meta">
+                                        <span><i class="fas fa-tag"></i> ${issue.category}</span>
+                                        <span><i class="fas fa-calendar"></i> ${new Date(issue.createdAt).toLocaleDateString()}</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 1rem;">
+                                    <span class="badge badge-${statusClass}">${issue.status}</span>
+                                    <button class="btn btn-secondary" style="padding: 0.3rem 0.8rem; font-size: 0.8rem;" onclick="upvoteIssue('${issue._id}')">
+                                        <i class="fas fa-arrow-up"></i> ${issue.votes || 0}
+                                    </button>
+                                </div>
+                            `;
+                            publicList.appendChild(div);
+                        });
+                    } else {
+                        publicList.innerHTML = '<div class="empty-state"><p>No public issues available.</p></div>';
+                    }
+                } catch (err) {
+                    console.error('Failed to load issues', err);
                 }
-            } catch (err) {
-                console.error('Failed to load my issues', err);
-            }
+            };
+
+            window.upvoteIssue = async (id) => {
+                try {
+                    const res = await fetch(`/api/issues/vote/${id}`, {
+                        method: 'POST',
+                        headers: { 'x-auth-token': token }
+                    });
+                    if (res.ok) {
+                        if (typeof showNotification === 'function') showNotification('Upvoted successfully!');
+                        loadIssues();
+                    }
+                } catch (err) { console.error(err); }
+            };
+
+            loadIssues();
         });
     </script>
 </body>

@@ -34,9 +34,9 @@ router.put('/escalate/:id', auth, issueController.escalateIssue);
 router.put('/status/:id', auth, issueController.updateStatus);
 
 // Upvote an Issue
-router.put('/upvote/:id', auth, async (req, res) => {
+router.post('/vote/:id', auth, async (req, res) => {
     try {
-        const Issue = require('../models/Issue'); // Ensure model is imported inside the route if needed or use from outer scope
+        const Issue = require('../models/Issue');
         const issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 

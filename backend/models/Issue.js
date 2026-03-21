@@ -38,6 +38,11 @@ const IssueSchema = new mongoose.Schema({
         type: Number,
         default: 1, // 1 = Faculty, 2 = HoD, 3 = Admin
     },
+    visibility: {
+        type: String,
+        enum: ['public', 'private'],
+        default: 'public'
+    },
     votes: {
         type: Number,
         default: 0
