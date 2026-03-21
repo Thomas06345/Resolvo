@@ -22,6 +22,11 @@ router.post('/', auth, upload.single('proof'), issueController.createIssue);
 // Get all issues for the current user
 router.get('/', auth, issueController.getIssues);
 
+router.get('/student', auth, issueController.getStudentIssues);
+router.get('/faculty', auth, issueController.getFacultyIssues);
+router.get('/hod', auth, issueController.getHodIssues);
+router.get('/admin', auth, issueController.getAdminIssues);
+
 // Escalate an Issue
 router.put('/escalate/:id', auth, issueController.escalateIssue);
 

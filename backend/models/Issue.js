@@ -28,6 +28,16 @@ const IssueSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
     },
+    department: {
+        type: String,
+    },
+    class: {
+        type: String,
+    },
+    escalationLevel: {
+        type: Number,
+        default: 1, // 1 = Faculty, 2 = HoD, 3 = Admin
+    },
     votes: {
         type: Number,
         default: 0

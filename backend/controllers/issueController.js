@@ -23,7 +23,10 @@ exports.createIssue = async (req, res) => {
             category,
             imageUrl,
             createdBy: req.user.id,
+            department: student.department,
+            class: student.class,
             assignedTo: advisor ? advisor.id : null,
+            escalationLevel: 1,
             history: [{ action: 'Created', actor: req.user.id }]
         });
 
@@ -41,25 +44,10 @@ exports.getIssues = async (req, res) => {
         if (req.user.role === 'Student') {
             issues = await Issue.find({ createdBy: req.user.id }).populate('assignedTo', 'name role');
         } else if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
-            const faculty = await User.findById(req.user.id);
-            issues = await Issue.find({
-                $or: [
-                    { assignedTo: req.user.id },
-                    { 
-                        createdBy: { $in: await User.find({ department: faculty.department, class: faculty.class }).distinct('_id') }
-                    }
-                ]
-            }).populate('createdBy', 'name username class batch');
+            issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'name username class batch');
         } else if (req.user.role === 'HoD') {
             const hod = await User.findById(req.user.id);
-            issues = await Issue.find({
-                $or: [
-                    { assignedTo: req.user.id },
-                    { 
-                        createdBy: { $in: await User.find({ department: hod.department }).distinct('_id') }
-                    }
-                ]
-            }).populate('createdBy', 'name username class batch');
+            issues = await Issue.find({ department: hod.department }).populate('createdBy', 'name username class batch');
         } else if (req.user.role === 'Admin') {
             issues = await Issue.find().populate('createdBy', 'name username class batch');
         } else {
@@ -68,6 +56,43 @@ exports.getIssues = async (req, res) => {
         res.json(issues);
     } catch (err) {
         console.error(err.message);
+        res.status(500).send('Server Error');
+    }
+};
+
+exports.getStudentIssues = async (req, res) => {
+    try {
+        const issues = await Issue.find({ createdBy: req.user.id }).populate('assignedTo', 'name role');
+        res.json(issues);
+    } catch (err) {
+        res.status(500).send('Server Error');
+    }
+};
+
+exports.getFacultyIssues = async (req, res) => {
+    try {
+        const issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'name username class batch');
+        res.json(issues);
+    } catch (err) {
+        res.status(500).send('Server Error');
+    }
+};
+
+exports.getHodIssues = async (req, res) => {
+    try {
+        const hod = await User.findById(req.user.id);
+        const issues = await Issue.find({ department: hod.department }).populate('createdBy', 'name username class batch');
+        res.json(issues);
+    } catch (err) {
+        res.status(500).send('Server Error');
+    }
+};
+
+exports.getAdminIssues = async (req, res) => {
+    try {
+        const issues = await Issue.find().populate('createdBy', 'name username class batch');
+        res.json(issues);
+    } catch (err) {
         res.status(500).send('Server Error');
     }
 };
@@ -135,10 +160,13 @@ exports.escalateIssue = async (req, res) => {
         }
 
         let nextRole;
+        let nextEscalationLevel;
         if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
             nextRole = 'HoD';
+            nextEscalationLevel = 2;
         } else if (req.user.role === 'HoD') {
             nextRole = 'Admin';
+            nextEscalationLevel = 3;
         } else {
             return res.status(400).json({ msg: 'Cannot escalate further' });
         }
@@ -149,8 +177,9 @@ exports.escalateIssue = async (req, res) => {
         });
 
         issue.assignedTo = nextUser ? nextUser.id : null;
-        issue.status = 'Escalated';
-        issue.history.push({ action: `Escalated to ${nextRole}`, actor: req.user.id });
+        issue.status = 'Forwarded'; // Changing 'Escalated' to 'Forwarded' as per requirement
+        issue.escalationLevel = nextEscalationLevel;
+        issue.history.push({ action: `Forwarded to ${nextRole} (Level ${nextEscalationLevel})`, actor: req.user.id });
 
         await issue.save();
         res.json(issue);
