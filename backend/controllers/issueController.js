@@ -43,7 +43,13 @@ exports.getIssues = async (req, res) => {
     try {
         let issues;
         if (req.user.role === 'Student') {
-            issues = await Issue.find({ createdBy: req.user.id }).populate('assignedTo', 'name role');
+            const myIssues = await Issue.find({ createdBy: req.user.id })
+                .populate('assignedTo', 'name role')
+                .sort({ createdAt: -1 });
+            const publicIssues = await Issue.find({ visibility: 'public' })
+                .select('title category status votes createdAt')
+                .sort({ votes: -1, createdAt: -1 });
+            issues = [...myIssues, ...publicIssues];
         } else if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
             // Find students in this faculty's class
             const studentIds = await User.find({ department: req.user.department, class: req.user.class }).distinct('_id');
@@ -77,7 +83,7 @@ exports.getIssues = async (req, res) => {
 
 exports.getStudentIssues = async (req, res) => {
     try {
-        const ownIssues = await Issue.find({ createdBy: req.user.id })
+        const myIssues = await Issue.find({ createdBy: req.user.id })
             .populate('assignedTo', 'name role')
             .sort({ createdAt: -1 });
 
@@ -88,7 +94,7 @@ exports.getStudentIssues = async (req, res) => {
         .select('title category status votes createdAt')
         .sort({ votes: -1, createdAt: -1 });
 
-        res.json({ ownIssues, publicIssues });
+        res.json({ myIssues, publicIssues });
     } catch (err) {
         res.status(500).send('Server Error');
     }

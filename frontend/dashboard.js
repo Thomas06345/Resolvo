@@ -165,30 +165,34 @@ const loadIssues = async () => {
         const data = await res.json();
         
         let issues = [];
+        let displayIssues = [];
+        
         if (user.role === 'Student') {
-            // Student API returns { ownIssues, publicIssues }
-            issues = [...(data.ownIssues || []), ...(data.publicIssues || [])];
+            // Student API returns { myIssues, publicIssues }
+            const myIssues = data.myIssues || [];
+            const publicIssues = data.publicIssues || [];
+            issues = [...myIssues, ...publicIssues];
+            // On dashboard, show latest 3 personal issues
+            displayIssues = myIssues.slice(0, 3);
         } else {
             issues = data;
+            displayIssues = issues.slice(0, 5);
         }
         
         updateStats(issues);
 
         list.innerHTML = '';
-        if (!Array.isArray(issues) || issues.length === 0) {
+        if (!Array.isArray(displayIssues) || displayIssues.length === 0) {
             list.innerHTML = `
                 <div class="empty-state">
                     <i class="fas fa-inbox"></i>
-                    <p>No issues found in your workspace yet.</p>
+                    <p>${user.role === 'Student' ? 'No recent issues found.' : 'No issues found in your workspace yet.'}</p>
                 </div>
             `;
             return;
         }
 
-        // Show top 5 recent issues on dashboard
-        const recentIssues = issues.slice(0, 5);
-        
-        recentIssues.forEach(issue => {
+        displayIssues.forEach(issue => {
             const statusClass = issue.status.toLowerCase().replace(' ', '-');
             const row = document.createElement('div');
             row.className = 'issue-row';
