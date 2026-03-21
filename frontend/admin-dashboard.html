@@ -125,14 +125,14 @@
     <script src="dashboard.js"></script>
     <script>
         // Admin-specific data loading
-        document.addEventListener('DOMContentLoaded', async () => {
+        const loadAdminIssues = async () => {
             const user = JSON.parse(localStorage.getItem('user'));
             const token = localStorage.getItem('token');
             if (!user || user.role !== 'Admin') return;
 
             try {
                 const [issuesRes, usersRes] = await Promise.all([
-                    fetch('/api/issues', { headers: { 'x-auth-token': token } }),
+                    fetch('/api/issues/admin', { headers: { 'x-auth-token': token } }),
                     fetch('/api/users', { headers: { 'x-auth-token': token } })
                 ]);
                 
@@ -140,6 +140,7 @@
                 const allUsers = await usersRes.json();
                 
                 const table = document.getElementById('admin-issues-table');
+                if (!table) return;
                 table.innerHTML = '';
 
                 issues.forEach(issue => {
@@ -171,7 +172,10 @@
             } catch (err) {
                 console.error(err);
             }
-        });
+        };
+
+        window.loadAdminIssues = loadAdminIssues;
+        document.addEventListener('DOMContentLoaded', loadAdminIssues);
     </script>
 </body>
 </html>

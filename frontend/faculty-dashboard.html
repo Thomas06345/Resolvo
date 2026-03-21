@@ -125,16 +125,17 @@
     <script src="dashboard.js"></script>
     <script>
         // Faculty-specific data loading
-        document.addEventListener('DOMContentLoaded', async () => {
+        const loadFacultyIssues = async () => {
             const user = JSON.parse(localStorage.getItem('user'));
             const token = localStorage.getItem('token');
-            if (!user || user.role !== 'Faculty') return;
+            if (!user || !['Faculty', 'Faculty Advisor'].includes(user.role)) return;
 
             try {
-                const res = await fetch('/api/issues', { headers: { 'x-auth-token': token } });
+                const res = await fetch('/api/issues/faculty', { headers: { 'x-auth-token': token } });
                 const classIssues = await res.json();
                 
                 const table = document.getElementById('faculty-issues-table');
+                if (!table) return;
                 table.innerHTML = '';
 
                 if (classIssues.length === 0) {
@@ -144,7 +145,6 @@
 
                 classIssues.forEach(issue => {
                     const statusClass = issue.status.toLowerCase().replace(' ', '-');
-                    const isUrgent = issue.votes >= 5;
                     const row = document.createElement('tr');
                     
                     row.innerHTML = `
@@ -176,7 +176,10 @@
             } catch (err) {
                 console.error(err);
             }
-        });
+        };
+
+        window.loadFacultyIssues = loadFacultyIssues;
+        document.addEventListener('DOMContentLoaded', loadFacultyIssues);
     </script>
 </body>
 </html>

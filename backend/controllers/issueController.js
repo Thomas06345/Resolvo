@@ -12,7 +12,7 @@ exports.createIssue = async (req, res) => {
 
         // Automatically assign to Faculty in the same department/class
         const advisor = await User.findOne({
-            role: 'Faculty',
+            role: { $in: ['Faculty', 'Faculty Advisor'] },
             department: student.department,
             class: student.class
         });
@@ -46,8 +46,7 @@ exports.getIssues = async (req, res) => {
         } else if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
             issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'name username class batch');
         } else if (req.user.role === 'HoD') {
-            const hod = await User.findById(req.user.id);
-            issues = await Issue.find({ department: hod.department }).populate('createdBy', 'name username class batch');
+            issues = await Issue.find({ department: req.user.department }).populate('createdBy', 'name username class batch');
         } else if (req.user.role === 'Admin') {
             issues = await Issue.find().populate('createdBy', 'name username class batch');
         } else {
@@ -80,8 +79,7 @@ exports.getFacultyIssues = async (req, res) => {
 
 exports.getHodIssues = async (req, res) => {
     try {
-        const hod = await User.findById(req.user.id);
-        const issues = await Issue.find({ department: hod.department }).populate('createdBy', 'name username class batch');
+        const issues = await Issue.find({ department: req.user.department }).populate('createdBy', 'name username class batch');
         res.json(issues);
     } catch (err) {
         res.status(500).send('Server Error');
@@ -171,10 +169,13 @@ exports.escalateIssue = async (req, res) => {
             return res.status(400).json({ msg: 'Cannot escalate further' });
         }
 
-        const nextUser = await User.findOne({
-            role: nextRole,
-            department: creator.department
-        });
+        let query = { role: nextRole };
+        if (nextRole === 'HoD') {
+            query.department = creator.department;
+        }
+        // For Admin, we just find any admin
+
+        const nextUser = await User.findOne(query);
 
         issue.assignedTo = nextUser ? nextUser.id : null;
         issue.status = 'Forwarded'; // Changing 'Escalated' to 'Forwarded' as per requirement

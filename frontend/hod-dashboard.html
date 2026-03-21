@@ -108,16 +108,17 @@
     <script src="dashboard.js"></script>
     <script>
         // HoD-specific data loading
-        document.addEventListener('DOMContentLoaded', async () => {
+        const loadHodIssues = async () => {
             const user = JSON.parse(localStorage.getItem('user'));
             const token = localStorage.getItem('token');
             if (!user || user.role !== 'HoD') return;
 
             try {
-                const res = await fetch('/api/issues', { headers: { 'x-auth-token': token } });
+                const res = await fetch('/api/issues/hod', { headers: { 'x-auth-token': token } });
                 const forwardedIssues = await res.json();
                 
                 const list = document.getElementById('hod-forwarded-list');
+                if (!list) return;
                 list.innerHTML = '';
 
                 if (forwardedIssues.length === 0) {
@@ -158,7 +159,10 @@
             } catch (err) {
                 console.error(err);
             }
-        });
+        };
+
+        window.loadHodIssues = loadHodIssues;
+        document.addEventListener('DOMContentLoaded', loadHodIssues);
     </script>
 </body>
 </html>

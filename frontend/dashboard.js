@@ -10,15 +10,19 @@ if (!token && !window.location.pathname.endsWith('index.html') && !window.locati
 
 // Role-based protection
 const currentPath = window.location.pathname;
+const currentPage = currentPath.split('/').pop() || 'index.html';
+
 if (user && token) {
-    if ((currentPath.includes('student-dashboard.html') || currentPath.endsWith('dashboard.html')) && user.role !== 'Student') {
-        redirectByRole(user.role);
-    } else if (currentPath.includes('faculty-dashboard.html') && !['Faculty', 'Faculty Advisor'].includes(user.role)) {
-        redirectByRole(user.role);
-    } else if (currentPath.includes('hod-dashboard.html') && user.role !== 'HoD') {
-        redirectByRole(user.role);
-    } else if (currentPath.includes('admin-dashboard.html') && user.role !== 'Admin') {
-        redirectByRole(user.role);
+    let targetPage = '';
+    if (user.role === 'Student') targetPage = 'student-dashboard.html';
+    else if (['Faculty', 'Faculty Advisor'].includes(user.role)) targetPage = 'faculty-dashboard.html';
+    else if (user.role === 'HoD') targetPage = 'hod-dashboard.html';
+    else if (user.role === 'Admin') targetPage = 'admin-dashboard.html';
+
+    const dashboardPages = ['student-dashboard.html', 'faculty-dashboard.html', 'hod-dashboard.html', 'admin-dashboard.html', 'dashboard.html'];
+    
+    if (dashboardPages.includes(currentPage) && currentPage !== targetPage) {
+        window.location.href = targetPage;
     }
 }
 
@@ -148,7 +152,13 @@ const loadIssues = async () => {
     if (!list) return;
 
     try {
-        const res = await fetch(`${API_URL}/issues`, { headers: { 'x-auth-token': token } });
+        let endpoint = `${API_URL}/issues`;
+        if (user.role === 'Student') endpoint = `${API_URL}/issues/student`;
+        else if (['Faculty', 'Faculty Advisor'].includes(user.role)) endpoint = `${API_URL}/issues/faculty`;
+        else if (user.role === 'HoD') endpoint = `${API_URL}/issues/hod`;
+        else if (user.role === 'Admin') endpoint = `${API_URL}/issues/admin`;
+
+        const res = await fetch(endpoint, { headers: { 'x-auth-token': token } });
         const issues = await res.json();
         
         updateStats(issues);
@@ -308,10 +318,25 @@ window.updateIssueStatus = async (id, status) => {
             body: JSON.stringify({ status })
         });
         if (res.ok) {
-            if (document.getElementById('issues-list')) {
+            // Find and call the appropriate loading function for the current page
+            if (typeof loadIssues === 'function' && document.getElementById('issues-list')) {
                 loadIssues();
+            } else if (typeof loadDashboardData === 'function') {
+                loadDashboardData();
             } else {
-                location.reload();
+                // If no specific function found, look for page-specific elements to update
+                console.log('Update successful, refreshing dashboard data');
+                // Instead of location.reload(), we'll trigger a custom event or call a common init
+                const currentDashboard = document.querySelector('body').className;
+                if (currentDashboard.includes('role-faculty')) {
+                    if (window.loadFacultyIssues) window.loadFacultyIssues();
+                } else if (currentDashboard.includes('role-hod')) {
+                    if (window.loadHodIssues) window.loadHodIssues();
+                } else if (currentDashboard.includes('role-admin')) {
+                    if (window.loadAdminIssues) window.loadAdminIssues();
+                } else {
+                    location.reload(); // Last resort
+                }
             }
         } else {
             const data = await res.json();
@@ -329,11 +354,23 @@ window.escalateIssue = async (id) => {
             headers: { 'x-auth-token': token }
         });
         if (res.ok) {
-            alert('Issue escalated successfully!');
-            if (document.getElementById('issues-list')) {
+            alert('Issue forwarded successfully!');
+            // Find and call the appropriate loading function for the current page
+            if (typeof loadIssues === 'function' && document.getElementById('issues-list')) {
                 loadIssues();
+            } else if (typeof loadDashboardData === 'function') {
+                loadDashboardData();
             } else {
-                location.reload();
+                const currentDashboard = document.querySelector('body').className;
+                if (currentDashboard.includes('role-faculty')) {
+                    if (window.loadFacultyIssues) window.loadFacultyIssues();
+                } else if (currentDashboard.includes('role-hod')) {
+                    if (window.loadHodIssues) window.loadHodIssues();
+                } else if (currentDashboard.includes('role-admin')) {
+                    if (window.loadAdminIssues) window.loadAdminIssues();
+                } else {
+                    location.reload(); // Last resort
+                }
             }
         } else {
             const data = await res.json();
