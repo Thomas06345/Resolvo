@@ -147,7 +147,7 @@
                         const term = e.target.value.toLowerCase();
                         const filtered = classIssues.filter(i => 
                             i.title.toLowerCase().includes(term) || 
-                            (i.createdBy && i.createdBy.name.toLowerCase().includes(term)) ||
+                            (i.createdBy && i.createdBy.class.toLowerCase().includes(term)) ||
                             i.status.toLowerCase().includes(term)
                         );
                         renderTable(filtered);

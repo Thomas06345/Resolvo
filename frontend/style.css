@@ -180,7 +180,7 @@ body.role-admin { --bg-sidebar: var(--primary-gradient); }
 }
 
 .data-table th {
-    background: var(--bg-main);
+    background: var(--bg-card);
     padding: 1rem 1.5rem;
     font-size: 0.85rem;
     font-weight: 600;
@@ -188,6 +188,11 @@ body.role-admin { --bg-sidebar: var(--primary-gradient); }
     text-transform: uppercase;
     letter-spacing: 0.5px;
     border-bottom: 1px solid var(--border-color);
+}
+
+.dark-mode .data-table th {
+    background: #1e293b;
+    color: #94a3b8;
 }
 
 .data-table td {
@@ -609,12 +614,17 @@ button, input, select, textarea {
     display: grid;
     place-items: center;
     font-size: 1.25rem;
+    transition: var(--transition);
 }
 
-.stat-icon-box.total { background: #eff6ff; color: #3b82f6; }
-.stat-icon-box.pending { background: #fff7ed; color: #f97316; }
+.stat-icon-box.total { background: #f1f5f9; color: #64748b; }
+.stat-icon-box.pending { background: #fff7ed; color: #f59e0b; }
 .stat-icon-box.in-progress { background: #f5f3ff; color: #8b5cf6; }
-.stat-icon-box.resolved { background: #f0fdf4; color: #22c55e; }
+.stat-icon-box.resolved { background: #f0fdf4; color: #10b981; }
+
+.dark-mode .stat-icon-box.total { background: #334155; color: #cbd5e1; }
+.dark-mode .stat-icon-box.pending { background: #451a03; color: #fbbf24; }
+.dark-mode .stat-icon-box.resolved { background: #064e3b; color: #34d399; }
 
 .stat-value {
     font-size: 2rem;

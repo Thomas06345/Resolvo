@@ -127,12 +127,18 @@
                             <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
                             <td>
                                 <div class="action-btns">
-                                    <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
-                                        <i class="fas fa-check"></i> Resolve
-                                    </button>
-                                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="escalateIssue('${issue._id}')">
-                                        <i class="fas fa-arrow-up"></i> Forward
-                                    </button>
+                                    ${issue.status !== 'Resolved' ? `
+                                        <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
+                                            <i class="fas fa-check"></i> Resolve
+                                        </button>
+                                        <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="escalateIssue('${issue._id}')">
+                                            <i class="fas fa-arrow-up"></i> Forward
+                                        </button>
+                                    ` : `
+                                        <span style="color: var(--success-color); font-size: 0.75rem; font-weight: 600;">
+                                            <i class="fas fa-check-circle"></i> Resolved
+                                        </span>
+                                    `}
                                 </div>
                             </td>
                         `;

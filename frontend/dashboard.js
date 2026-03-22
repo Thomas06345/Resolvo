@@ -21,11 +21,9 @@ if (user && token) {
 
     const dashboardPages = ['student-dashboard.html', 'faculty-dashboard.html', 'hod-dashboard.html', 'admin-dashboard.html', 'dashboard.html'];
     
-    if (dashboardPages.includes(currentPage) && currentPage !== targetPage) {
-        // Prevent infinite redirection loops
-        if (currentPage === 'dashboard.html' || (dashboardPages.includes(currentPage) && currentPage !== targetPage)) {
-            window.location.href = targetPage;
-        }
+    // Only redirect if we are on a generic dashboard page and it's not the right one
+    if (currentPage === 'dashboard.html' || (dashboardPages.includes(currentPage) && currentPage !== targetPage)) {
+        window.location.href = targetPage;
     }
 }
 
@@ -98,6 +96,8 @@ const initTheme = () => {
 const initSidebar = () => {
     const toggle = document.querySelector('.sidebar-toggle');
     const sidebar = document.querySelector('.sidebar');
+    const sidebarMenu = document.querySelector('.sidebar-menu');
+
     if (toggle && sidebar) {
         toggle.addEventListener('click', () => {
             sidebar.classList.toggle('open');
@@ -114,7 +114,55 @@ const initSidebar = () => {
         });
     }
 
-    // Dynamic sidebar links based on role
+    // Dynamic Sidebar Items based on Role
+    if (sidebarMenu && user) {
+        let menuHtml = `
+            <a href="dashboard.html" class="menu-item ${currentPage.includes('dashboard') ? 'active' : ''}">
+                <i class="fas fa-th-large"></i><span>Dashboard</span>
+            </a>
+        `;
+
+        if (user.role === 'Student') {
+            menuHtml += `
+                <a href="submit-issue.html" class="menu-item ${currentPage === 'submit-issue.html' ? 'active' : ''}">
+                    <i class="fas fa-plus-circle"></i><span>Submit Issue</span>
+                </a>
+                <a href="my-issues.html" class="menu-item ${currentPage === 'my-issues.html' ? 'active' : ''}">
+                    <i class="fas fa-list-check"></i><span>My Issues</span>
+                </a>
+            `;
+        } else if (['Faculty', 'Faculty Advisor'].includes(user.role)) {
+            menuHtml += `
+                <a href="assigned-issues.html" class="menu-item ${currentPage === 'assigned-issues.html' ? 'active' : ''}">
+                    <i class="fas fa-tasks"></i><span>Assigned Issues</span>
+                </a>
+            `;
+        } else if (user.role === 'HoD') {
+            menuHtml += `
+                <a href="department-issues.html" class="menu-item ${currentPage === 'department-issues.html' ? 'active' : ''}">
+                    <i class="fas fa-building"></i><span>Department Issues</span>
+                </a>
+            `;
+        } else if (user.role === 'Admin') {
+            menuHtml += `
+                <a href="admin-issues.html" class="menu-item ${currentPage === 'admin-issues.html' ? 'active' : ''}">
+                    <i class="fas fa-globe"></i><span>All Issues</span>
+                </a>
+                <a href="users.html" class="menu-item ${currentPage === 'users.html' ? 'active' : ''}">
+                    <i class="fas fa-user-shield"></i><span>Users</span>
+                </a>
+            `;
+        }
+
+        menuHtml += `
+            <a href="profile.html" class="menu-item ${currentPage === 'profile.html' ? 'active' : ''}">
+                <i class="fas fa-user-circle"></i><span>Profile</span>
+            </a>
+        `;
+        sidebarMenu.innerHTML = menuHtml;
+    }
+
+    // Handle dashboard.html dynamic redirection
     const dashboardLinks = document.querySelectorAll('a[href="dashboard.html"]');
     dashboardLinks.forEach(link => {
         link.addEventListener('click', (e) => {
@@ -139,13 +187,19 @@ const populateUserInfo = () => {
 
     // Populate
     if (nameDisplay) nameDisplay.textContent = user.name;
-    if (roleDisplay) roleDisplay.textContent = user.role;
+    if (roleDisplay) {
+        if (user.role === 'HoD') roleDisplay.textContent = 'Head of Department';
+        else if (user.role === 'Faculty' || user.role === 'Faculty Advisor') roleDisplay.textContent = 'Faculty Advisor';
+        else roleDisplay.textContent = user.role;
+    }
     if (initialsDisplay) initialsDisplay.textContent = initials;
     if (welcomeMsg) welcomeMsg.textContent = `Welcome back, ${user.name.split(' ')[0]}!`;
     
     // Dynamic Role Title handling for generic pages
     if (roleTitle && !currentPath.includes('dashboard')) { 
-        roleTitle.textContent = `${user.role} Dashboard`;
+        if (user.role === 'HoD') roleTitle.textContent = 'HoD Dashboard';
+        else if (user.role === 'Faculty' || user.role === 'Faculty Advisor') roleTitle.textContent = 'Faculty Dashboard';
+        else roleTitle.textContent = `${user.role} Dashboard`;
     }
 };
 
@@ -215,6 +269,12 @@ const loadIssues = async () => {
                 `;
             }
 
+            // Reporter info for authorities (privacy)
+            let reporterInfo = '';
+            if (user.role !== 'Student') {
+                reporterInfo = `<span><i class="fas fa-user-graduate"></i> ${issue.createdBy ? issue.createdBy.class : 'Student'}</span>`;
+            }
+
             row.innerHTML = `
                 <div class="issue-icon">
                     <i class="fas fa-file-alt"></i>
@@ -223,7 +283,7 @@ const loadIssues = async () => {
                     <h4>${issue.title}</h4>
                     <div class="issue-meta">
                         <span><i class="fas fa-tag"></i> ${issue.category}</span>
-                        <span><i class="fas fa-user-graduate"></i> ${issue.createdBy.class || 'Student'}</span>
+                        ${reporterInfo}
                     </div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 1rem;">

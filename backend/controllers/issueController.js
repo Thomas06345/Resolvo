@@ -67,25 +67,27 @@ exports.getIssues = async (req, res) => {
                 .sort({ votes: -1, createdAt: -1 });
             issues = [...myIssues, ...publicIssues];
         } else if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
-            // Faculty can see issues explicitly assigned to them OR level 1 issues in their class
+            const studentIds = await User.find({ department: req.user.department, class: req.user.class }).distinct('_id');
             issues = await Issue.find({
                 $or: [
                     { assignedTo: req.user.id },
-                    { department: req.user.department, class: req.user.class, escalationLevel: 1 }
+                    { department: req.user.department, class: req.user.class, escalationLevel: 1 },
+                    { createdBy: { $in: studentIds }, escalationLevel: 1 }
                 ]
-            }).populate('createdBy', 'name username class batch');
+            }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
         } else if (req.user.role === 'HoD') {
-            // HoD can see issues explicitly assigned to them OR any issues in their department that are at level 2+
+            const studentIds = await User.find({ department: req.user.department }).distinct('_id');
             issues = await Issue.find({
                 $or: [
                     { assignedTo: req.user.id },
-                    { department: req.user.department, escalationLevel: { $gte: 2 } }
+                    { department: req.user.department, escalationLevel: { $gte: 2 } },
+                    { createdBy: { $in: studentIds }, escalationLevel: { $gte: 2 } }
                 ]
-            }).populate('createdBy', 'name username class batch');
+            }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
         } else if (req.user.role === 'Admin') {
-            issues = await Issue.find().populate('createdBy', 'name username class batch');
+            issues = await Issue.find().populate('createdBy', 'username class batch'); // Removed 'name' for privacy
         } else {
-            issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'name username class batch');
+            issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
         }
         res.json(issues);
     } catch (err) {
@@ -115,12 +117,14 @@ exports.getStudentIssues = async (req, res) => {
 
 exports.getFacultyIssues = async (req, res) => {
     try {
+        const studentIds = await User.find({ department: req.user.department, class: req.user.class }).distinct('_id');
         const issues = await Issue.find({
             $or: [
                 { assignedTo: req.user.id },
-                { department: req.user.department, class: req.user.class, escalationLevel: 1 }
+                { department: req.user.department, class: req.user.class, escalationLevel: 1 },
+                { createdBy: { $in: studentIds }, escalationLevel: 1 }
             ]
-        }).populate('createdBy', 'name username class batch');
+        }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
         res.json(issues);
     } catch (err) {
         res.status(500).send('Server Error');
@@ -129,12 +133,14 @@ exports.getFacultyIssues = async (req, res) => {
 
 exports.getHodIssues = async (req, res) => {
     try {
+        const studentIds = await User.find({ department: req.user.department }).distinct('_id');
         const issues = await Issue.find({
             $or: [
                 { assignedTo: req.user.id },
-                { department: req.user.department, escalationLevel: { $gte: 2 } }
+                { department: req.user.department, escalationLevel: { $gte: 2 } },
+                { createdBy: { $in: studentIds }, escalationLevel: { $gte: 2 } }
             ]
-        }).populate('createdBy', 'name username class batch');
+        }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
         res.json(issues);
     } catch (err) {
         res.status(500).send('Server Error');
@@ -143,7 +149,7 @@ exports.getHodIssues = async (req, res) => {
 
 exports.getAdminIssues = async (req, res) => {
     try {
-        const issues = await Issue.find().populate('createdBy', 'name username class batch');
+        const issues = await Issue.find().populate('createdBy', 'username class batch'); // Removed 'name' for privacy
         res.json(issues);
     } catch (err) {
         res.status(500).send('Server Error');
@@ -162,17 +168,18 @@ exports.updateStatus = async (req, res) => {
             isAuthorized = true;
         } else if (req.user.role === 'HoD' && issue.department === req.user.department) {
             // HoD can resolve if it's in their department and at least level 2 (forwarded to them)
-            if (issue.escalationLevel >= 2) isAuthorized = true;
+            // Exception: If they are explicitly assigned to it
+            if (issue.escalationLevel >= 2 || (issue.assignedTo && issue.assignedTo.toString() === req.user.id)) isAuthorized = true;
         } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
                    (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (issue.department === req.user.department && issue.class === req.user.class))) {
-            // Faculty can resolve if it's assigned to them OR in their class at level 1
+            // Faculty can resolve if it's level 1
             if (issue.escalationLevel === 1) isAuthorized = true;
         } else if (req.user.role === 'Student' && issue.createdBy.toString() === req.user.id) {
             isAuthorized = true;
         }
 
         if (!isAuthorized) {
-            return res.status(401).json({ msg: 'Not authorized to update this issue' });
+            return res.status(401).json({ msg: 'Not authorized to update this issue at this escalation level' });
         }
 
         issue.status = status;
@@ -201,7 +208,7 @@ exports.escalateIssue = async (req, res) => {
             isAuthorized = true;
         } else if (req.user.role === 'HoD' && issue.department === req.user.department) {
             // HoD can escalate (forward to Admin) if it's level 2
-            if (issue.escalationLevel === 2) isAuthorized = true;
+            if (issue.escalationLevel === 2 || (issue.assignedTo && issue.assignedTo.toString() === req.user.id)) isAuthorized = true;
         } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
                    (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (issue.department === req.user.department && issue.class === req.user.class))) {
             // Faculty can escalate (forward to HoD) if it's level 1
@@ -209,7 +216,7 @@ exports.escalateIssue = async (req, res) => {
         }
 
         if (!isAuthorized) {
-            return res.status(401).json({ msg: 'Not authorized to escalate this issue' });
+            return res.status(401).json({ msg: 'Not authorized to escalate this issue at this level' });
         }
 
         let nextRole;
@@ -233,8 +240,9 @@ exports.escalateIssue = async (req, res) => {
 
         if (nextUser) {
             issue.assignedTo = nextUser.id;
-        } else {
-            console.warn(`No user found for role: ${nextRole} during escalation`);
+        } else if (nextRole === 'Admin') {
+            // If no specific admin found, just clear assignment and it will show in admin pool
+            issue.assignedTo = null;
         }
 
         issue.status = 'Forwarded';
