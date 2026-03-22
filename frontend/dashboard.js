@@ -204,6 +204,15 @@ const populateUserInfo = () => {
 };
 
 // --- API FUNCTIONS ---
+/** Who may mark an issue "In Progress" at the current escalation step (assignee only). */
+function canMarkInProgressAtLevel(role, escalationLevel) {
+    const esc = escalationLevel || 1;
+    if (['Faculty', 'Faculty Advisor'].includes(role)) return esc === 1;
+    if (role === 'HoD') return esc === 2;
+    if (role === 'Admin') return esc >= 3;
+    return false;
+}
+
 const loadIssues = async () => {
     const list = document.getElementById('issues-list');
     if (!list) return;
@@ -252,22 +261,42 @@ const loadIssues = async () => {
             const row = document.createElement('div');
             row.className = 'issue-row';
             
-            // Action buttons for non-students
+            // Action buttons for non-students (In Progress only for current assignee escalation level)
             let actionButtons = '';
+            const esc = issue.escalationLevel || 1;
             if (user.role !== 'Student' && issue.status !== 'Resolved') {
-                actionButtons = `
-                    <div style="display: flex; gap: 0.5rem;">
-                        <button class="btn btn-primary" onclick="updateIssueStatus('${issue._id}', 'In Progress')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--primary-indigo);">
-                            <i class="fas fa-spinner"></i>
-                        </button>
-                        <button class="btn btn-primary" onclick="updateIssueStatus('${issue._id}', 'Resolved')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-success);">
-                            <i class="fas fa-check"></i>
-                        </button>
-                        <button class="btn btn-primary" onclick="escalateIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-warning);">
-                            <i class="fas fa-arrow-up"></i>
-                        </button>
-                    </div>
-                `;
+                const showIP = issue.status !== 'In Progress' && canMarkInProgressAtLevel(user.role, esc);
+                let canResolve = false;
+                let canForward = false;
+                if (['Faculty', 'Faculty Advisor'].includes(user.role)) {
+                    canResolve = esc === 1;
+                    canForward = esc === 1;
+                } else if (user.role === 'HoD') {
+                    canResolve = esc >= 2;
+                    canForward = esc === 2;
+                } else if (user.role === 'Admin') {
+                    canResolve = true;
+                    canForward = false;
+                }
+                const parts = [];
+                if (showIP) {
+                    parts.push(`<button class="btn btn-primary" onclick="updateIssueStatus('${issue._id}', 'In Progress')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--primary-indigo);">
+                            <i class="fas fa-spinner"></i> In Progress
+                        </button>`);
+                }
+                if (canResolve) {
+                    parts.push(`<button class="btn btn-primary" onclick="updateIssueStatus('${issue._id}', 'Resolved')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-success);">
+                            <i class="fas fa-check"></i> Resolve
+                        </button>`);
+                }
+                if (canForward) {
+                    parts.push(`<button class="btn btn-primary" onclick="escalateIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-warning);">
+                            <i class="fas fa-arrow-up"></i> Forward
+                        </button>`);
+                }
+                if (parts.length) {
+                    actionButtons = `<div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">${parts.join('')}</div>`;
+                }
             } else if (user.role === 'Student' && issue.createdBy === user.id) {
                 // Delete option for students on their own issues
                 actionButtons = `
@@ -425,12 +454,18 @@ window.updateIssueStatus = async (id, status) => {
             body: JSON.stringify({ status })
         });
         if (res.ok) {
-            showNotification(`Issue marked as ${status}`);
+            showNotification(status === 'In Progress' ? 'Issue marked as in progress' : `Issue marked as ${status}`);
             // Find and call the appropriate loading function for the current page
             if (typeof loadIssues === 'function' && document.getElementById('issues-list')) {
                 loadIssues();
             } else if (typeof loadDashboardData === 'function') {
                 loadDashboardData();
+            } else if (typeof window.loadFacultyIssues === 'function' && document.getElementById('assigned-issues-table')) {
+                window.loadFacultyIssues();
+            } else if (typeof window.loadHodIssues === 'function' && document.getElementById('dept-issues-table')) {
+                window.loadHodIssues();
+            } else if (typeof window.loadStudentIssues === 'function' && document.getElementById('my-issues-list')) {
+                window.loadStudentIssues();
             } else {
                 console.log('Update successful, refreshing dashboard data');
                 const currentDashboard = document.querySelector('body').className;
@@ -467,6 +502,12 @@ window.escalateIssue = async (id) => {
                 loadIssues();
             } else if (typeof loadDashboardData === 'function') {
                 loadDashboardData();
+            } else if (typeof window.loadFacultyIssues === 'function' && document.getElementById('assigned-issues-table')) {
+                window.loadFacultyIssues();
+            } else if (typeof window.loadHodIssues === 'function' && document.getElementById('dept-issues-table')) {
+                window.loadHodIssues();
+            } else if (typeof window.loadStudentIssues === 'function' && document.getElementById('my-issues-list')) {
+                window.loadStudentIssues();
             } else {
                 const currentDashboard = document.querySelector('body').className;
                 if (currentDashboard.includes('role-faculty')) {
@@ -506,6 +547,8 @@ window.deleteIssue = async (id) => {
                         loadIssues();
                     } else if (typeof loadDashboardData === 'function') {
                         loadDashboardData();
+                    } else if (typeof window.loadStudentIssues === 'function' && document.getElementById('my-issues-list')) {
+                        window.loadStudentIssues();
                     } else {
                         const currentDashboard = document.querySelector('body').className;
                         if (currentDashboard.includes('role-faculty')) {

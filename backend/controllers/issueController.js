@@ -143,7 +143,8 @@ exports.getFacultyIssues = async (req, res) => {
         }
 
         const studentIds = await User.find(studentQuery).distinct('_id');
-        query.$or.push({ createdBy: { $in: studentIds }, escalationLevel: 1 });
+        // Include escalated issues (level 2+) so faculty still see class issues after forwarding to HoD
+        query.$or.push({ createdBy: { $in: studentIds } });
 
         const issues = await Issue.find(query).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
         res.json(issues);
