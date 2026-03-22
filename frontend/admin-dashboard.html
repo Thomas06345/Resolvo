@@ -122,6 +122,7 @@
         </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         // Admin-specific data loading
@@ -132,8 +133,8 @@
 
             try {
                 const [issuesRes, usersRes] = await Promise.all([
-                    fetch('/api/issues/admin', { headers: { 'x-auth-token': token } }),
-                    fetch('/api/users', { headers: { 'x-auth-token': token } })
+                    fetch(`${window.API_BASE}/issues/admin`, { headers: { 'x-auth-token': token } }),
+                    fetch(`${window.API_BASE}/users`, { headers: { 'x-auth-token': token } })
                 ]);
                 
                 const issues = await issuesRes.json();

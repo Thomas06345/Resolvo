@@ -82,6 +82,7 @@
         </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
@@ -93,7 +94,7 @@
 
             const loadIssues = async () => {
                 try {
-                    const res = await fetch('/api/issues/student', {
+                    const res = await fetch(`${window.API_BASE}/issues/student`, {
                         headers: { 'x-auth-token': token }
                     });
                     const { myIssues, publicIssues } = await res.json();
@@ -163,7 +164,7 @@
 
             window.upvoteIssue = async (id) => {
                 try {
-                    const res = await fetch(`/api/issues/vote/${id}`, {
+                    const res = await fetch(`${window.API_BASE}/issues/vote/${id}`, {
                         method: 'POST',
                         headers: { 'x-auth-token': token }
                     });

@@ -75,12 +75,13 @@
         </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         const loadUsers = async () => {
             const token = localStorage.getItem('token');
             try {
-                const res = await fetch('/api/users', { headers: { 'x-auth-token': token } });
+                const res = await fetch(`${window.API_BASE}/users`, { headers: { 'x-auth-token': token } });
                 const users = await res.json();
                 
                 const table = document.getElementById('users-table');

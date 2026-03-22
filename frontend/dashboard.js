@@ -1,7 +1,7 @@
 // --- DOM & AUTH ---
 const user = JSON.parse(localStorage.getItem('user'));
 const token = localStorage.getItem('token');
-const API_URL = '/api';
+const API_URL = window.API_BASE;
 
 // Auth protection: Redirect to login if not authenticated
 if (!token && !window.location.pathname.endsWith('index.html') && !window.location.pathname.endsWith('signup.html')) {
@@ -226,14 +226,15 @@ const loadIssues = async () => {
             const myIssues = data.myIssues || [];
             const publicIssues = data.publicIssues || [];
             issues = [...myIssues, ...publicIssues];
-            // On dashboard, show latest 3 personal issues
+            // On dashboard, show latest 3 personal issues only (not public feed)
             displayIssues = myIssues.slice(0, 3);
+            // Stats count only issues this user submitted; public issues are excluded
+            updateStats(myIssues);
         } else {
             issues = data;
             displayIssues = issues.slice(0, 5);
+            updateStats(issues);
         }
-        
-        updateStats(issues);
 
         list.innerHTML = '';
         if (!Array.isArray(displayIssues) || displayIssues.length === 0) {

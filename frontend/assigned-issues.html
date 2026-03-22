@@ -89,6 +89,7 @@
         </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         const loadAssignedIssues = async () => {
@@ -97,7 +98,7 @@
             if (!user || !['Faculty', 'Faculty Advisor'].includes(user.role)) return;
 
             try {
-                const res = await fetch('/api/issues/faculty', { headers: { 'x-auth-token': token } });
+                const res = await fetch(`${window.API_BASE}/issues/faculty`, { headers: { 'x-auth-token': token } });
                 const classIssues = await res.json();
                 
                 const table = document.getElementById('assigned-issues-table');

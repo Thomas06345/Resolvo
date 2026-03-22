@@ -140,6 +140,7 @@
         </div>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -222,7 +223,7 @@
                     };
 
                     try {
-                        const res = await fetch('/api/users/profile', {
+                        const res = await fetch(`${window.API_BASE}/users/profile`, {
                             method: 'PUT',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -263,7 +264,7 @@
                     }
 
                     try {
-                        const res = await fetch('/api/users/change-password', {
+                        const res = await fetch(`${window.API_BASE}/users/change-password`, {
                             method: 'PUT',
                             headers: {
                                 'Content-Type': 'application/json',

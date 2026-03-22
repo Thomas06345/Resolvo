@@ -107,6 +107,7 @@
         </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         // HoD-specific data loading
@@ -116,7 +117,7 @@
             if (!user || user.role !== 'HoD') return;
 
             try {
-                const res = await fetch('/api/issues/hod', { headers: { 'x-auth-token': token } });
+                const res = await fetch(`${window.API_BASE}/issues/hod`, { headers: { 'x-auth-token': token } });
                 const issues = await res.json();
                 
                 const list = document.getElementById('hod-department-list');
