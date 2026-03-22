@@ -148,12 +148,8 @@
                                     </button>
                                 </div>`;
                         } else {
-                            actionsHtml = `
-                                <div class="action-btns">
-                                    <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
-                                        <i class="fas fa-check"></i> Resolve
-                                    </button>
-                                </div>`;
+                            // Level 3+: with Admin — HoD cannot resolve or forward from here
+                            actionsHtml = '<span style="font-size: 0.75rem; color: var(--text-secondary);">—</span>';
                         }
                         const row = document.createElement('tr');
                         

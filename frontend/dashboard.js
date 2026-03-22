@@ -305,7 +305,8 @@ const loadIssues = async () => {
                     canResolve = esc === 1;
                     canForward = esc === 1;
                 } else if (user.role === 'HoD') {
-                    canResolve = esc >= 2;
+                    // Level 3+ is with Admin — HoD cannot resolve or forward
+                    canResolve = esc === 2;
                     canForward = esc === 2;
                 } else if (user.role === 'Admin') {
                     canResolve = true;

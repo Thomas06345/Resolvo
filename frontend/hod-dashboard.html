@@ -129,14 +129,29 @@
                 } else {
                     issues.forEach(issue => {
                         const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                        const esc = issue.escalationLevel || 1;
                         const row = document.createElement('div');
                         row.className = 'issue-row';
+                        let actionCell = '';
+                        if (issue.status === 'Resolved') {
+                            actionCell = `<span style="color: var(--color-success); font-size: 0.75rem; font-weight: 600;"><i class="fas fa-check-double"></i> Handled</span>`;
+                        } else if (esc === 2) {
+                            actionCell = `
+                                    <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
+                                        <i class="fas fa-check"></i> Resolve
+                                    </button>
+                                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="escalateIssue('${issue._id}')">
+                                        <i class="fas fa-arrow-up"></i> Forward
+                                    </button>`;
+                        } else {
+                            actionCell = '<span style="color: var(--text-secondary); font-size: 0.75rem;">—</span>';
+                        }
                         row.innerHTML = `
                             <div class="issue-icon" style="color: var(--primary-purple);"><i class="fas fa-shield-alt"></i></div>
                             <div class="issue-content">
                                 <h4>${issue.title}</h4>
                                 <div class="issue-meta">
-                                    <span><i class="fas fa-layer-group"></i> Level ${issue.escalationLevel || 1}</span>
+                                    <span><i class="fas fa-layer-group"></i> Level ${esc}</span>
                                     <span><i class="fas fa-tag"></i> ${issue.category}</span>
                                     <span><i class="fas fa-user-graduate"></i> ${issue.createdBy ? issue.createdBy.class : 'Student'}</span>
                                 </div>
@@ -144,17 +159,8 @@
                             <div style="display: flex; align-items: center; gap: 1rem;">
                                 <span class="badge badge-${statusClass}">${issue.status}</span>
                             </div>
-                            <div class="action-btns" style="display: flex; gap: 0.5rem;">
-                                ${issue.status !== 'Resolved' ? `
-                                    <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
-                                        <i class="fas fa-check"></i> Resolve
-                                    </button>
-                                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="escalateIssue('${issue._id}')">
-                                        <i class="fas fa-arrow-up"></i> Forward
-                                    </button>
-                                ` : `
-                                    <span style="color: var(--color-success); font-size: 0.75rem; font-weight: 600;"><i class="fas fa-check-double"></i> Handled</span>
-                                `}
+                            <div class="action-btns" style="display: flex; gap: 0.5rem; align-items: center;">
+                                ${actionCell}
                             </div>
                         `;
                         list.appendChild(row);
