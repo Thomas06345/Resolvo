@@ -489,39 +489,96 @@ window.escalateIssue = async (id) => {
 };
 
 window.deleteIssue = async (id) => {
-    if (!confirm('Are you sure you want to delete this issue? This action cannot be undone.')) return;
-    
-    try {
-        const res = await fetch(`${API_URL}/issues/${id}`, {
-            method: 'DELETE',
-            headers: { 'x-auth-token': token }
-        });
-        if (res.ok) {
-            showNotification('Issue deleted successfully!');
-            // Find and call the appropriate loading function for the current page
-            if (typeof loadIssues === 'function' && document.getElementById('issues-list')) {
-                loadIssues();
-            } else if (typeof loadDashboardData === 'function') {
-                loadDashboardData();
-            } else {
-                const currentDashboard = document.querySelector('body').className;
-                if (currentDashboard.includes('role-faculty')) {
-                    if (window.loadFacultyIssues) window.loadFacultyIssues();
-                } else if (currentDashboard.includes('role-hod')) {
-                    if (window.loadHodIssues) window.loadHodIssues();
-                } else if (currentDashboard.includes('role-admin')) {
-                    if (window.loadAdminIssues) window.loadAdminIssues();
-                } else if (currentDashboard.includes('role-student')) {
-                    // Refresh current page if on student dashboard
-                    window.location.reload();
+    showConfirmModal(
+        'Delete Issue?', 
+        'Are you sure you want to delete this issue? This action cannot be undone and the issue will be permanently removed from the system.',
+        async () => {
+            try {
+                const res = await fetch(`${API_URL}/issues/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'x-auth-token': token }
+                });
+                if (res.ok) {
+                    showNotification('Issue deleted successfully!');
+                    // Find and call the appropriate loading function for the current page
+                    if (typeof loadIssues === 'function' && document.getElementById('issues-list')) {
+                        loadIssues();
+                    } else if (typeof loadDashboardData === 'function') {
+                        loadDashboardData();
+                    } else {
+                        const currentDashboard = document.querySelector('body').className;
+                        if (currentDashboard.includes('role-faculty')) {
+                            if (window.loadFacultyIssues) window.loadFacultyIssues();
+                        } else if (currentDashboard.includes('role-hod')) {
+                            if (window.loadHodIssues) window.loadHodIssues();
+                        } else if (currentDashboard.includes('role-admin')) {
+                            if (window.loadAdminIssues) window.loadAdminIssues();
+                        } else if (currentDashboard.includes('role-student')) {
+                            // Try to call loadIssues if it exists on the page (like my-issues.html)
+                            if (window.loadStudentIssues) window.loadStudentIssues();
+                            else window.location.reload();
+                        }
+                    }
+                } else {
+                    const data = await res.json();
+                    showNotification(data.msg || 'Deletion failed', 'error');
                 }
+            } catch (err) {
+                console.error(err);
+                showNotification('Server error', 'error');
             }
-        } else {
-            const data = await res.json();
-            showNotification(data.msg || 'Deletion failed', 'error');
         }
-    } catch (err) {
-        console.error(err);
-        showNotification('Server error', 'error');
+    );
+};
+
+// --- MODAL UTILS ---
+const showConfirmModal = (title, message, onConfirm) => {
+    let overlay = document.querySelector('.confirm-modal-overlay');
+    
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.className = 'confirm-modal-overlay';
+        overlay.innerHTML = `
+            <div class="confirm-card">
+                <div class="confirm-icon">
+                    <i class="fas fa-trash-alt"></i>
+                </div>
+                <h3 class="confirm-title"></h3>
+                <p class="confirm-text"></p>
+                <div class="confirm-actions">
+                    <button class="btn btn-cancel" id="modal-cancel">Cancel</button>
+                    <button class="btn btn-confirm" id="modal-confirm">Delete</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
     }
+
+    const titleEl = overlay.querySelector('.confirm-title');
+    const textEl = overlay.querySelector('.confirm-text');
+    const confirmBtn = overlay.querySelector('#modal-confirm');
+    const cancelBtn = overlay.querySelector('#modal-cancel');
+
+    titleEl.textContent = title;
+    textEl.textContent = message;
+
+    const closeModal = () => {
+        overlay.classList.remove('active');
+        // Remove listeners to avoid memory leaks/multiple triggers
+        confirmBtn.onclick = null;
+        cancelBtn.onclick = null;
+    };
+
+    confirmBtn.onclick = () => {
+        onConfirm();
+        closeModal();
+    };
+
+    cancelBtn.onclick = closeModal;
+    overlay.onclick = (e) => {
+        if (e.target === overlay) closeModal();
+    };
+
+    // Show modal
+    setTimeout(() => overlay.classList.add('active'), 10);
 };
