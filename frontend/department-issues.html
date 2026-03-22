@@ -89,6 +89,7 @@
         </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         const loadDeptIssues = async () => {
@@ -97,7 +98,7 @@
             if (!user || user.role !== 'HoD') return;
 
             try {
-                const res = await fetch('/api/issues/hod', { headers: { 'x-auth-token': token } });
+                const res = await fetch(`${window.API_BASE}/issues/hod`, { headers: { 'x-auth-token': token } });
                 const issues = await res.json();
                 
                 const table = document.getElementById('dept-issues-table');
@@ -113,34 +114,59 @@
 
                     filteredIssues.forEach(issue => {
                         const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                        const escLevel = issue.escalationLevel || 1;
+                        const forwardNote = escLevel >= 2
+                            ? (escLevel === 2
+                                ? '<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.35rem;"><i class="fas fa-share"></i> Forwarded to HoD</div>'
+                                : '<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.35rem;"><i class="fas fa-share"></i> Forwarded to Admin</div>')
+                            : '';
+                        let actionsHtml;
+                        if (issue.status === 'Resolved') {
+                            actionsHtml = `
+                                <span style="color: var(--success-color); font-size: 0.75rem; font-weight: 600;">
+                                    <i class="fas fa-check-circle"></i> Resolved
+                                </span>`;
+                        } else if (escLevel === 1) {
+                            actionsHtml = '<span style="font-size: 0.75rem; color: var(--text-secondary);">—</span>';
+                        } else if (escLevel === 2) {
+                            const uid = user && String(user.id || user._id || '');
+                            const showIP = typeof canShowInProgressForIssue === 'function'
+                                && canShowInProgressForIssue(issue, user.role, uid);
+                            const ipBtn = showIP
+                                ? `<button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'In Progress')">
+                                        <i class="fas fa-spinner"></i> In Progress
+                                    </button>`
+                                : '';
+                            actionsHtml = `
+                                <div class="action-btns" style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
+                                    ${ipBtn}
+                                    <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
+                                        <i class="fas fa-check"></i> Resolve
+                                    </button>
+                                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="escalateIssue('${issue._id}')">
+                                        <i class="fas fa-arrow-up"></i> Forward
+                                    </button>
+                                </div>`;
+                        } else {
+                            // Level 3+: with Admin — HoD cannot resolve or forward from here
+                            actionsHtml = '<span style="font-size: 0.75rem; color: var(--text-secondary);">—</span>';
+                        }
                         const row = document.createElement('tr');
                         
                         row.innerHTML = `
                             <td>
                                 <div style="font-weight: 600;">${issue.title}</div>
                                 <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
-                                    <i class="fas fa-layer-group"></i> Level ${issue.escalationLevel || 1}
+                                    <i class="fas fa-layer-group"></i> Level ${escLevel}
                                 </div>
                             </td>
                             <td>${issue.createdBy ? issue.createdBy.class : 'Student'}</td>
                             <td><span class="badge" style="background: var(--bg-main); color: var(--text-secondary); border: 1px solid var(--border-color);">${issue.category}</span></td>
-                            <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
                             <td>
-                                <div class="action-btns">
-                                    ${issue.status !== 'Resolved' ? `
-                                        <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
-                                            <i class="fas fa-check"></i> Resolve
-                                        </button>
-                                        <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="escalateIssue('${issue._id}')">
-                                            <i class="fas fa-arrow-up"></i> Forward
-                                        </button>
-                                    ` : `
-                                        <span style="color: var(--success-color); font-size: 0.75rem; font-weight: 600;">
-                                            <i class="fas fa-check-circle"></i> Resolved
-                                        </span>
-                                    `}
-                                </div>
+                                <span class="badge badge-${statusClass}">${issue.status}</span>
+                                ${forwardNote}
                             </td>
+                            <td>${actionsHtml}</td>
                         `;
                         table.appendChild(row);
                     });

@@ -82,12 +82,13 @@
         </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         const loadAdminIssues = async () => {
             const token = localStorage.getItem('token');
             try {
-                const res = await fetch('/api/issues/admin', { headers: { 'x-auth-token': token } });
+                const res = await fetch(`${window.API_BASE}/issues/admin`, { headers: { 'x-auth-token': token } });
                 const issues = await res.json();
                 
                 const table = document.getElementById('admin-issues-table');

@@ -143,7 +143,8 @@ exports.getFacultyIssues = async (req, res) => {
         }
 
         const studentIds = await User.find(studentQuery).distinct('_id');
-        query.$or.push({ createdBy: { $in: studentIds }, escalationLevel: 1 });
+        // Include escalated issues (level 2+) so faculty still see class issues after forwarding to HoD
+        query.$or.push({ createdBy: { $in: studentIds } });
 
         const issues = await Issue.find(query).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
         res.json(issues);
@@ -210,9 +211,12 @@ exports.updateStatus = async (req, res) => {
         if (req.user.role === 'Admin') {
             isAuthorized = true;
         } else if (req.user.role === 'HoD' && issue.department === req.user.department) {
-            // HoD can resolve if it's in their department and at least level 2 (forwarded to them)
-            // Exception: If they are explicitly assigned to it
-            if (issue.escalationLevel >= 2 || (issue.assignedTo && issue.assignedTo.toString() === req.user.id)) isAuthorized = true;
+            // HoD can resolve at level 2 (with HoD). At level 3+ the issue is with Admin — HoD cannot resolve.
+            if (issue.escalationLevel >= 3) {
+                isAuthorized = false;
+            } else if (issue.escalationLevel >= 2 || (issue.assignedTo && issue.assignedTo.toString() === req.user.id)) {
+                isAuthorized = true;
+            }
         } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
                    (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (issue.department === req.user.department && issue.class === req.user.class))) {
             // Faculty can resolve if it's level 1

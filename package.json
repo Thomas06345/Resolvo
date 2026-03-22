@@ -6,5 +6,9 @@
     "build": "cd backend && npm install",
     "server": "cd backend && npm run dev",
     "dev": "npx concurrently \"npm run server\" \"npx serve frontend\""
+  },
+  "dependencies": {
+    "mongodb": "^7.1.0",
+    "mongoose": "^9.3.1"
   }
 }

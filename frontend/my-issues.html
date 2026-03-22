@@ -82,6 +82,7 @@
         </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
@@ -93,7 +94,7 @@
 
             const loadIssues = async () => {
                 try {
-                    const res = await fetch('/api/issues/student', {
+                    const res = await fetch(`${window.API_BASE}/issues/student`, {
                         headers: { 'x-auth-token': token }
                     });
                     const { myIssues, publicIssues } = await res.json();
@@ -103,6 +104,12 @@
                         myList.innerHTML = '';
                         myIssues.forEach(issue => {
                             const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                            const escLevel = issue.escalationLevel || 1;
+                            const forwardNote = escLevel >= 2
+                                ? (escLevel === 2
+                                    ? '<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.35rem;"><i class="fas fa-share"></i> Forwarded to HoD</div>'
+                                    : '<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.35rem;"><i class="fas fa-share"></i> Forwarded to Admin</div>')
+                                : '';
                             const div = document.createElement('div');
                             div.className = 'issue-row';
                             div.innerHTML = `
@@ -113,6 +120,7 @@
                                         <span><i class="fas fa-tag"></i> ${issue.category}</span>
                                         <span><i class="fas fa-calendar"></i> ${new Date(issue.createdAt).toLocaleDateString()}</span>
                                     </div>
+                                    ${forwardNote}
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 1rem;">
                                     <span class="badge badge-${statusClass}">${issue.status}</span>
@@ -163,7 +171,7 @@
 
             window.upvoteIssue = async (id) => {
                 try {
-                    const res = await fetch(`/api/issues/vote/${id}`, {
+                    const res = await fetch(`${window.API_BASE}/issues/vote/${id}`, {
                         method: 'POST',
                         headers: { 'x-auth-token': token }
                     });

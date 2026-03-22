@@ -107,6 +107,7 @@
         </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
         const ratings = {};
@@ -136,7 +137,7 @@
             formData.forEach((value, key) => data[key] = value);
 
             try {
-                const res = await fetch('/api/feedback', {
+                const res = await fetch(`${window.API_BASE}/feedback`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'x-auth-token': localStorage.getItem('token') },
                     body: JSON.stringify(data)
