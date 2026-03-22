@@ -87,19 +87,21 @@
                 </div>
             </div>
 
-            <!-- Forwarded Issues List -->
+            <!-- Department Issues List -->
             <div class="section-header">
-                <h2 class="section-title">Forwarded Issues</h2>
+                <h2 class="section-title">Department Overview</h2>
                 <div style="display: flex; gap: 1rem;">
                     <select class="form-control" style="width: auto; padding: 0.4rem 1rem; font-size: 0.85rem;" id="category-filter">
                         <option value="">All Categories</option>
                         <option value="Academic">Academic</option>
                         <option value="Infrastructure">Infrastructure</option>
+                        <option value="Hostel">Hostel</option>
+                        <option value="Library">Library</option>
                     </select>
                 </div>
             </div>
             
-            <div id="hod-forwarded-list" class="issue-list">
+            <div id="hod-department-list" class="issue-list">
                 <!-- Dynamic content as rows/cards -->
             </div>
         </main>
@@ -115,16 +117,16 @@
 
             try {
                 const res = await fetch('/api/issues/hod', { headers: { 'x-auth-token': token } });
-                const forwardedIssues = await res.json();
+                const issues = await res.json();
                 
-                const list = document.getElementById('hod-forwarded-list');
+                const list = document.getElementById('hod-department-list');
                 if (!list) return;
                 list.innerHTML = '';
 
-                if (forwardedIssues.length === 0) {
-                    list.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><p>No forwarded issues requiring attention.</p></div>';
+                if (issues.length === 0) {
+                    list.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><p>No department issues found.</p></div>';
                 } else {
-                    forwardedIssues.forEach(issue => {
+                    issues.forEach(issue => {
                         const statusClass = issue.status.toLowerCase().replace(' ', '-');
                         const row = document.createElement('div');
                         row.className = 'issue-row';
@@ -142,12 +144,16 @@
                                 <span class="badge badge-${statusClass}">${issue.status}</span>
                             </div>
                             <div class="action-btns" style="display: flex; gap: 0.5rem;">
-                                <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
-                                    <i class="fas fa-check"></i> Resolve
-                                </button>
-                                <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="escalateIssue('${issue._id}')">
-                                    <i class="fas fa-arrow-up"></i> Forward
-                                </button>
+                                ${issue.status !== 'Resolved' ? `
+                                    <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
+                                        <i class="fas fa-check"></i> Resolve
+                                    </button>
+                                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="escalateIssue('${issue._id}')">
+                                        <i class="fas fa-arrow-up"></i> Forward
+                                    </button>
+                                ` : `
+                                    <span style="color: var(--color-success); font-size: 0.75rem; font-weight: 600;"><i class="fas fa-check-double"></i> Handled</span>
+                                `}
                             </div>
                         `;
                         list.appendChild(row);
@@ -155,7 +161,7 @@
                 }
 
                 // Update stats
-                updateStats(forwardedIssues);
+                updateStats(issues);
             } catch (err) {
                 console.error(err);
             }

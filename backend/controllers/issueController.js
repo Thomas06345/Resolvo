@@ -67,23 +67,30 @@ exports.getIssues = async (req, res) => {
                 .sort({ votes: -1, createdAt: -1 });
             issues = [...myIssues, ...publicIssues];
         } else if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
-            const studentIds = await User.find({ department: req.user.department, class: req.user.class }).distinct('_id');
-            issues = await Issue.find({
+            let query = {
                 $or: [
                     { assignedTo: req.user.id },
-                    { department: req.user.department, class: req.user.class, escalationLevel: 1 },
-                    { createdBy: { $in: studentIds }, escalationLevel: 1 }
+                    { department: req.user.department, escalationLevel: 1 }
                 ]
-            }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
+            };
+            if (req.user.class) query.$or[1].class = req.user.class;
+
+            const studentIds = await User.find({ 
+                department: req.user.department, 
+                ...(req.user.class && { class: req.user.class }) 
+            }).distinct('_id');
+            query.$or.push({ createdBy: { $in: studentIds }, escalationLevel: 1 });
+
+            issues = await Issue.find(query).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
         } else if (req.user.role === 'HoD') {
             const studentIds = await User.find({ department: req.user.department }).distinct('_id');
             issues = await Issue.find({
                 $or: [
                     { assignedTo: req.user.id },
-                    { department: req.user.department, escalationLevel: { $gte: 2 } },
-                    { createdBy: { $in: studentIds }, escalationLevel: { $gte: 2 } }
+                    { department: req.user.department },
+                    { createdBy: { $in: studentIds } }
                 ]
-            }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
+            }).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
         } else if (req.user.role === 'Admin') {
             issues = await Issue.find().populate('createdBy', 'username class batch'); // Removed 'name' for privacy
         } else {
@@ -117,32 +124,68 @@ exports.getStudentIssues = async (req, res) => {
 
 exports.getFacultyIssues = async (req, res) => {
     try {
-        const studentIds = await User.find({ department: req.user.department, class: req.user.class }).distinct('_id');
-        const issues = await Issue.find({
+        let query = {
             $or: [
                 { assignedTo: req.user.id },
-                { department: req.user.department, class: req.user.class, escalationLevel: 1 },
-                { createdBy: { $in: studentIds }, escalationLevel: 1 }
+                { department: req.user.department, escalationLevel: 1 }
             ]
-        }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
+        };
+
+        // If they have a specific class, filter to that as well
+        if (req.user.class) {
+            query.$or[1].class = req.user.class;
+        }
+
+        // Also show issues by students in the same class/department
+        let studentQuery = { department: req.user.department };
+        if (req.user.class) {
+            studentQuery.class = req.user.class;
+        }
+
+        const studentIds = await User.find(studentQuery).distinct('_id');
+        query.$or.push({ createdBy: { $in: studentIds }, escalationLevel: 1 });
+
+        const issues = await Issue.find(query).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
         res.json(issues);
     } catch (err) {
+        console.error('getFacultyIssues error:', err.message);
         res.status(500).send('Server Error');
     }
 };
 
 exports.getHodIssues = async (req, res) => {
     try {
+        // HoD sees all issues in their department, regardless of level
+        // This gives them full visibility as requested
         const studentIds = await User.find({ department: req.user.department }).distinct('_id');
         const issues = await Issue.find({
             $or: [
                 { assignedTo: req.user.id },
-                { department: req.user.department, escalationLevel: { $gte: 2 } },
-                { createdBy: { $in: studentIds }, escalationLevel: { $gte: 2 } }
+                { department: req.user.department },
+                { createdBy: { $in: studentIds } }
             ]
-        }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
+        }).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
         res.json(issues);
     } catch (err) {
+        console.error('getHodIssues error:', err.message);
+        res.status(500).send('Server Error');
+    }
+};
+
+exports.deleteIssue = async (req, res) => {
+    try {
+        const issue = await Issue.findById(req.params.id);
+        if (!issue) return res.status(404).json({ msg: 'Issue not found' });
+
+        // Only the creator or an Admin can delete
+        if (issue.createdBy.toString() !== req.user.id && req.user.role !== 'Admin') {
+            return res.status(401).json({ msg: 'Not authorized to delete this issue' });
+        }
+
+        await Issue.findByIdAndDelete(req.params.id);
+         res.json({ msg: 'Issue removed' });
+    } catch (err) {
+        console.error('deleteIssue error:', err.message);
         res.status(500).send('Server Error');
     }
 };

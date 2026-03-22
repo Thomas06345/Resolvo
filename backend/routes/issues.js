@@ -33,6 +33,9 @@ router.put('/escalate/:id', auth, issueController.escalateIssue);
 // Update status (In Progress, Resolved, etc.)
 router.put('/status/:id', auth, issueController.updateStatus);
 
+// Delete an Issue
+router.delete('/:id', auth, issueController.deleteIssue);
+
 // Upvote an Issue
 router.post('/vote/:id', auth, async (req, res) => {
     try {

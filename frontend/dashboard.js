@@ -267,6 +267,13 @@ const loadIssues = async () => {
                         </button>
                     </div>
                 `;
+            } else if (user.role === 'Student' && issue.createdBy === user.id) {
+                // Delete option for students on their own issues
+                actionButtons = `
+                    <button class="btn btn-danger" onclick="deleteIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: #fee2e2; color: #ef4444; border: none; margin-left: 0.5rem;">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                `;
             }
 
             // Reporter info for authorities (privacy)
@@ -474,6 +481,44 @@ window.escalateIssue = async (id) => {
         } else {
             const data = await res.json();
             showNotification(data.msg || 'Escalation failed', 'error');
+        }
+    } catch (err) {
+        console.error(err);
+        showNotification('Server error', 'error');
+    }
+};
+
+window.deleteIssue = async (id) => {
+    if (!confirm('Are you sure you want to delete this issue? This action cannot be undone.')) return;
+    
+    try {
+        const res = await fetch(`${API_URL}/issues/${id}`, {
+            method: 'DELETE',
+            headers: { 'x-auth-token': token }
+        });
+        if (res.ok) {
+            showNotification('Issue deleted successfully!');
+            // Find and call the appropriate loading function for the current page
+            if (typeof loadIssues === 'function' && document.getElementById('issues-list')) {
+                loadIssues();
+            } else if (typeof loadDashboardData === 'function') {
+                loadDashboardData();
+            } else {
+                const currentDashboard = document.querySelector('body').className;
+                if (currentDashboard.includes('role-faculty')) {
+                    if (window.loadFacultyIssues) window.loadFacultyIssues();
+                } else if (currentDashboard.includes('role-hod')) {
+                    if (window.loadHodIssues) window.loadHodIssues();
+                } else if (currentDashboard.includes('role-admin')) {
+                    if (window.loadAdminIssues) window.loadAdminIssues();
+                } else if (currentDashboard.includes('role-student')) {
+                    // Refresh current page if on student dashboard
+                    window.location.reload();
+                }
+            }
+        } else {
+            const data = await res.json();
+            showNotification(data.msg || 'Deletion failed', 'error');
         }
     } catch (err) {
         console.error(err);
