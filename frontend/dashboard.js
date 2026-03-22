@@ -204,14 +204,46 @@ const populateUserInfo = () => {
 };
 
 // --- API FUNCTIONS ---
-/** Who may mark an issue "In Progress" at the current escalation step (assignee only). */
+function getHistoryActorId(actor) {
+    if (!actor) return '';
+    if (typeof actor === 'string') return actor;
+    return String(actor._id || actor.id || '');
+}
+
+/** True if the most recent forward/escalate entry in history was performed by this user (they must not use In Progress on that issue). */
+function userWasLastForwarderOfIssue(issue, userId) {
+    if (!userId || !issue.history || !Array.isArray(issue.history) || issue.history.length === 0) {
+        return false;
+    }
+    for (let i = issue.history.length - 1; i >= 0; i--) {
+        const h = issue.history[i];
+        const act = (h.action || '').toLowerCase();
+        if (act.includes('forward') || act.includes('escalat')) {
+            return getHistoryActorId(h.actor) === userId;
+        }
+    }
+    return false;
+}
+
+/** Level 1 → Faculty; Level 2 → HoD; Level 3 → Admin only. */
 function canMarkInProgressAtLevel(role, escalationLevel) {
     const esc = escalationLevel || 1;
     if (['Faculty', 'Faculty Advisor'].includes(role)) return esc === 1;
     if (role === 'HoD') return esc === 2;
-    if (role === 'Admin') return esc >= 3;
+    if (role === 'Admin') return esc === 3;
     return false;
 }
+
+function canShowInProgressForIssue(issue, role, userId) {
+    if (!issue || issue.status === 'Resolved' || issue.status === 'In Progress') return false;
+    const esc = issue.escalationLevel || 1;
+    if (!canMarkInProgressAtLevel(role, esc)) return false;
+    if (userWasLastForwarderOfIssue(issue, userId)) return false;
+    return true;
+}
+
+window.userWasLastForwarderOfIssue = userWasLastForwarderOfIssue;
+window.canShowInProgressForIssue = canShowInProgressForIssue;
 
 const loadIssues = async () => {
     const list = document.getElementById('issues-list');
@@ -264,8 +296,9 @@ const loadIssues = async () => {
             // Action buttons for non-students (In Progress only for current assignee escalation level)
             let actionButtons = '';
             const esc = issue.escalationLevel || 1;
+            const currentUserId = user && String(user.id || user._id || '');
             if (user.role !== 'Student' && issue.status !== 'Resolved') {
-                const showIP = issue.status !== 'In Progress' && canMarkInProgressAtLevel(user.role, esc);
+                const showIP = canShowInProgressForIssue(issue, user.role, currentUserId);
                 let canResolve = false;
                 let canForward = false;
                 if (['Faculty', 'Faculty Advisor'].includes(user.role)) {

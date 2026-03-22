@@ -129,7 +129,9 @@
                         } else if (escLevel === 1) {
                             actionsHtml = '<span style="font-size: 0.75rem; color: var(--text-secondary);">—</span>';
                         } else if (escLevel === 2) {
-                            const showIP = issue.status !== 'In Progress';
+                            const uid = user && String(user.id || user._id || '');
+                            const showIP = typeof canShowInProgressForIssue === 'function'
+                                && canShowInProgressForIssue(issue, user.role, uid);
                             const ipBtn = showIP
                                 ? `<button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'In Progress')">
                                         <i class="fas fa-spinner"></i> In Progress
