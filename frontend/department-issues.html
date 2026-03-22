@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Department Issues | Resolvo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="role-hod">
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="logo"><i class="fas fa-check-circle"></i> Resolvo</div>
+        <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    </header>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="hod-dashboard.html" class="logo">
+                    <i class="fas fa-check-circle"></i> Resolvo
+                </a>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="hod-dashboard.html" class="menu-item">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
+                <a href="department-issues.html" class="menu-item active">
+                    <i class="fas fa-building"></i><span>Department Issues</span>
+                </a>
+                <a href="profile.html" class="menu-item">
+                    <i class="fas fa-user-circle"></i><span>Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="logout-btn" class="menu-item">
+                    <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-title">
+                    <h1>Department Issues</h1>
+                    <p>Track and manage all issues in your department</p>
+                </div>
+                <div class="header-actions">
+                    <button id="dark-mode-toggle" title="Toggle Theme">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar" id="user-avatar-initials">H</div>
+                        <div class="user-info">
+                            <span class="name" id="user-name-display">HoD Name</span>
+                            <span class="role">Head of Department</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Filters -->
+            <div class="section-header">
+                <h2 class="section-title">All Department Issues</h2>
+                <div class="search-bar" style="display: block;">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="issue-search" placeholder="Search by title, class, or status...">
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Reporter (Class)</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dept-issues-table">
+                        <!-- Dynamic content -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+    <script>
+        const loadDeptIssues = async () => {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
+            if (!user || user.role !== 'HoD') return;
+
+            try {
+                const res = await fetch('/api/issues/hod', { headers: { 'x-auth-token': token } });
+                const issues = await res.json();
+                
+                const table = document.getElementById('dept-issues-table');
+                const searchInput = document.getElementById('issue-search');
+                if (!table) return;
+
+                const renderTable = (filteredIssues) => {
+                    table.innerHTML = '';
+                    if (filteredIssues.length === 0) {
+                        table.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 3rem; color: var(--text-secondary);">No issues found in your department.</td></tr>';
+                        return;
+                    }
+
+                    filteredIssues.forEach(issue => {
+                        const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                        const row = document.createElement('tr');
+                        
+                        row.innerHTML = `
+                            <td>
+                                <div style="font-weight: 600;">${issue.title}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                                    <i class="fas fa-layer-group"></i> Level ${issue.escalationLevel || 1}
+                                </div>
+                            </td>
+                            <td>${issue.createdBy ? issue.createdBy.class : 'Student'}</td>
+                            <td><span class="badge" style="background: var(--bg-main); color: var(--text-secondary); border: 1px solid var(--border-color);">${issue.category}</span></td>
+                            <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
+                                        <i class="fas fa-check"></i> Resolve
+                                    </button>
+                                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="escalateIssue('${issue._id}')">
+                                        <i class="fas fa-arrow-up"></i> Forward
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                        table.appendChild(row);
+                    });
+                };
+
+                renderTable(issues);
+
+                if (searchInput) {
+                    searchInput.addEventListener('input', (e) => {
+                        const term = e.target.value.toLowerCase();
+                        const filtered = issues.filter(i => 
+                            i.title.toLowerCase().includes(term) || 
+                            (i.createdBy && i.createdBy.class.toLowerCase().includes(term)) ||
+                            i.status.toLowerCase().includes(term)
+                        );
+                        renderTable(filtered);
+                    });
+                }
+
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.loadHodIssues = loadDeptIssues;
+        document.addEventListener('DOMContentLoaded', loadDeptIssues);
+    </script>
+</body>
+</html>

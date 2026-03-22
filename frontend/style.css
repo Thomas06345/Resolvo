@@ -239,6 +239,12 @@ body.role-admin { --bg-sidebar: var(--primary-gradient); }
 
 /* --- 🏢 ADMIN SPECIFIC --- */
 .dark-admin-card {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.dark-mode .dark-admin-card {
     background: #1e293b;
     color: #f8fafc;
     border: 1px solid #334155;

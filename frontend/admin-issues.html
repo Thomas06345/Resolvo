@@ -56,7 +56,7 @@
                 <button class="btn btn-primary" style="font-size: 0.85rem;" onclick="loadAdminIssues()"><i class="fas fa-sync"></i> Refresh</button>
             </div>
             
-            <div class="table-container dark-admin-card">
+            <div class="table-container">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -96,7 +96,7 @@
                         <td>
                             <div style="font-weight: 600;">${issue.title}</div>
                         </td>
-                        <td>${issue.createdBy ? issue.createdBy.name : 'Unknown'}</td>
+                        <td>${issue.createdBy ? issue.createdBy.class : 'Student'}</td>
                         <td>${issue.category}</td>
                         <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
                         <td>

@@ -223,7 +223,7 @@ const loadIssues = async () => {
                     <h4>${issue.title}</h4>
                     <div class="issue-meta">
                         <span><i class="fas fa-tag"></i> ${issue.category}</span>
-                        <span><i class="fas fa-user"></i> ${issue.createdBy.name}</span>
+                        <span><i class="fas fa-user-graduate"></i> ${issue.createdBy.class || 'Student'}</span>
                     </div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 1rem;">
