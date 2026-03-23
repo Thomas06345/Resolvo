@@ -21,13 +21,13 @@ const UserSchema = new mongoose.Schema({
     },
     role: {
         type: String,
-        enum: ['Student', 'Faculty', 'Faculty Advisor', 'HoD', 'Admin'],
-        default: 'Student',
+        enum: ['student', 'faculty', 'hod', 'admin'],
+        default: 'student',
     },
     department: {
         type: String,
     },
-    class: {
+    section: {
         type: String,
     },
     batch: {

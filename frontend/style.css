@@ -164,6 +164,24 @@ body.role-admin { --bg-sidebar: var(--primary-gradient); }
 }
 
 /* --- 📊 TABLE STYLES --- */
+.admin-section {
+    animation: fadeIn 0.3s ease-in;
+}
+
+.admin-section.hidden {
+    display: none;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.badge-student { background: #e0f2fe; color: #0369a1; }
+.badge-faculty { background: #fef3c7; color: #92400e; }
+.badge-hod { background: #ede9fe; color: #5b21b6; }
+.badge-admin { background: #fee2e2; color: #991b1b; }
+
 .table-container {
     background: var(--bg-card);
     border-radius: var(--radius-lg);

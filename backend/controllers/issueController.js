@@ -10,25 +10,18 @@ exports.createIssue = async (req, res) => {
         const student = await User.findById(req.user.id);
         if (!student) return res.status(404).json({ msg: 'User not found' });
 
-        // Automatically assign to Faculty in the same department/class
+        // Automatically assign to Faculty in the same department/section/batch
         let advisor = await User.findOne({
-            role: { $in: ['Faculty', 'Faculty Advisor'] },
+            role: 'faculty',
             department: student.department,
-            class: student.class
+            section: student.section,
+            batch: student.batch
         });
 
-        // Fallback 1: Any Faculty in the same department
+        // Fallback 1: The HoD of the department
         if (!advisor) {
             advisor = await User.findOne({
-                role: { $in: ['Faculty', 'Faculty Advisor'] },
-                department: student.department
-            });
-        }
-
-        // Fallback 2: The HoD of the department
-        if (!advisor) {
-            advisor = await User.findOne({
-                role: 'HoD',
+                role: 'hod',
                 department: student.department
             });
         }

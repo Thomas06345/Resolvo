@@ -3,18 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Panel | Resolvo</title>
+    <title>Admin Dashboard | Resolvo</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="role-admin"> <!-- Follows global theme -->
-    <!-- Mobile Header -->
+<body class="role-admin">
     <header class="mobile-header">
         <div class="logo"><i class="fas fa-shield-alt"></i> Resolvo Admin</div>
         <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
     </header>
 
     <div class="app-container">
-        <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
                 <a href="admin-dashboard.html" class="logo">
@@ -22,14 +20,17 @@
                 </a>
             </div>
             <nav class="sidebar-menu">
-                <a href="admin-dashboard.html" class="menu-item active">
+                <a href="#dashboard" class="menu-item active" data-section="dashboard">
                     <i class="fas fa-chart-pie"></i><span>Dashboard</span>
                 </a>
-                <a href="admin-issues.html" class="menu-item">
-                    <i class="fas fa-globe"></i><span>All Issues</span>
-                </a>
-                <a href="users.html" class="menu-item">
+                <a href="#users" class="menu-item" data-section="users">
                     <i class="fas fa-user-shield"></i><span>Users</span>
+                </a>
+                <a href="#issues" class="menu-item" data-section="issues">
+                    <i class="fas fa-globe"></i><span>Issues</span>
+                </a>
+                <a href="#invites" class="menu-item" data-section="invites">
+                    <i class="fas fa-key"></i><span>Invite Codes</span>
                 </a>
                 <a href="profile.html" class="menu-item">
                     <i class="fas fa-user-circle"></i><span>Profile</span>
@@ -42,141 +43,154 @@
             </div>
         </aside>
 
-        <!-- Main Content -->
         <main class="main-content">
-            <!-- Header -->
             <header class="header">
                 <div class="header-title">
-                    <h1 id="role-title">System Administrator</h1>
-                    <p id="welcome-msg">College-wide system control and analytics</p>
+                    <h1 id="section-title">Admin Dashboard</h1>
+                    <p id="welcome-msg">System management and control</p>
                 </div>
                 <div class="header-actions">
-                    <button id="dark-mode-toggle" title="Toggle Theme">
-                        <i class="fas fa-sun"></i>
-                    </button>
-                    <a href="profile.html" class="user-profile">
-                        <div class="user-avatar" id="user-avatar-initials" style="background: var(--primary-indigo); color: #fff;">A</div>
+                    <button id="dark-mode-toggle"><i class="fas fa-moon"></i></button>
+                    <div class="user-profile">
+                        <div class="user-avatar" id="user-avatar-initials">A</div>
                         <div class="user-info">
-                            <span class="name" id="user-name-display" style="color: var(--text-primary); font-weight: 600;">Admin Name</span>
-                            <span class="role" id="user-role-display" style="color: var(--text-secondary); font-size: 0.75rem;">System Administrator</span>
+                            <span class="name" id="user-name-display">Admin</span>
+                            <span class="role">System Administrator</span>
                         </div>
-                        <i class="fas fa-chevron-down" style="color: var(--text-secondary);"></i>
-                    </a>
+                    </div>
                 </div>
             </header>
 
-            <!-- Stats Grid -->
-            <div class="stats-grid">
-                <div class="stat-card total">
-                    <div class="stat-header">
-                        <span class="stat-label">Total Users</span>
-                        <div class="stat-icon-box total"><i class="fas fa-user-friends"></i></div>
+            <!-- Dashboard Section -->
+            <section id="dashboard-section" class="admin-section">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Total Users</span>
+                            <div class="stat-icon-box total"><i class="fas fa-users"></i></div>
+                        </div>
+                        <div class="stat-value" id="admin-stat-users">0</div>
                     </div>
-                    <div class="stat-value" id="stat-total-users">0</div>
-                </div>
-                <div class="stat-card total">
-                    <div class="stat-header">
-                        <span class="stat-label">Total Issues</span>
-                        <div class="stat-icon-box total"><i class="fas fa-clipboard-list"></i></div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Total Issues</span>
+                            <div class="stat-icon-box total"><i class="fas fa-clipboard-list"></i></div>
+                        </div>
+                        <div class="stat-value" id="admin-stat-issues">0</div>
                     </div>
-                    <div class="stat-value" id="stat-total-issues">0</div>
-                </div>
-                <div class="stat-card pending">
-                    <div class="stat-header">
-                        <span class="stat-label">System Pending</span>
-                        <div class="stat-icon-box pending"><i class="fas fa-exclamation-circle"></i></div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Active Invites</span>
+                            <div class="stat-icon-box pending"><i class="fas fa-key"></i></div>
+                        </div>
+                        <div class="stat-value" id="admin-stat-invites">0</div>
                     </div>
-                    <div class="stat-value" id="stat-system-pending">0</div>
                 </div>
-                <div class="stat-card resolved">
-                    <div class="stat-header">
-                        <span class="stat-label">System Resolved</span>
-                        <div class="stat-icon-box resolved"><i class="fas fa-check-double"></i></div>
-                    </div>
-                    <div class="stat-value" id="stat-system-resolved">0</div>
-                </div>
-            </div>
+            </section>
 
-            <!-- Global Issues Table -->
-            <div class="section-header">
-                <h2 class="section-title">All System Issues</h2>
-                <button class="btn btn-primary" style="font-size: 0.85rem;" onclick="loadAdminIssues()"><i class="fas fa-sync"></i> Refresh Data</button>
-            </div>
-            
-            <div class="table-container">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Issue ID</th>
-                            <th>Title</th>
-                            <th>Reporter</th>
-                            <th>Status</th>
-                            <th>Final Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="admin-issues-table">
-                        <!-- Dynamic content -->
-                    </tbody>
-                </table>
-            </div>
+            <!-- Users Section -->
+            <section id="users-section" class="admin-section hidden">
+                <div class="section-header">
+                    <h2 class="section-title">User Management</h2>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Dept/Class</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Issues Section -->
+            <section id="issues-section" class="admin-section hidden">
+                <div class="section-header">
+                    <h2 class="section-title">Issue Management</h2>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Reporter</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="issues-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Invites Section -->
+            <section id="invites-section" class="admin-section hidden">
+                <div class="section-header">
+                    <h2 class="section-title">Invite Codes</h2>
+                    <button class="btn btn-primary" onclick="showInviteModal()">
+                        <i class="fas fa-plus"></i> Generate Code
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Role</th>
+                                <th>Target</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invites-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
         </main>
+    </div>
+
+    <!-- Invite Modal -->
+    <div id="invite-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Generate Invite Code</h3>
+                <button class="close-modal" onclick="hideInviteModal()">&times;</button>
+            </div>
+            <form id="invite-form">
+                <div class="form-group">
+                    <label>Role</label>
+                    <select id="invite-role" class="form-control" required onchange="toggleInviteFields()">
+                        <option value="faculty">Faculty</option>
+                        <option value="hod">HoD</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    <input type="text" id="invite-dept" class="form-control" placeholder="e.g. CSE" required>
+                </div>
+                <div id="faculty-fields">
+                    <div class="form-group">
+                        <label>Section</label>
+                        <input type="text" id="invite-section" class="form-control" placeholder="e.g. A">
+                    </div>
+                    <div class="form-group">
+                        <label>Batch</label>
+                        <input type="text" id="invite-batch" class="form-control" placeholder="e.g. 2022">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Generate</button>
+            </form>
+        </div>
     </div>
 
     <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
-    <script>
-        // Admin-specific data loading
-        const loadAdminIssues = async () => {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const token = localStorage.getItem('token');
-            if (!user || user.role !== 'Admin') return;
-
-            try {
-                const [issuesRes, usersRes] = await Promise.all([
-                    fetch(`${window.API_BASE}/issues/admin`, { headers: { 'x-auth-token': token } }),
-                    fetch(`${window.API_BASE}/users`, { headers: { 'x-auth-token': token } })
-                ]);
-                
-                const issues = await issuesRes.json();
-                const allUsers = await usersRes.json();
-                
-                const table = document.getElementById('admin-issues-table');
-                if (!table) return;
-                table.innerHTML = '';
-
-                issues.forEach(issue => {
-                    const statusClass = issue.status.toLowerCase().replace(' ', '-');
-                    const row = document.createElement('tr');
-                    
-                    row.innerHTML = `
-                        <td><code style="color: var(--text-muted);">#${issue._id.substring(0, 8)}</code></td>
-                        <td>
-                            <div style="font-weight: 600;">${issue.title}</div>
-                            <div style="font-size: 0.7rem; color: var(--text-muted);">
-                                <i class="fas fa-layer-group"></i> Level ${issue.escalationLevel || 1}
-                            </div>
-                        </td>
-                        <td>${issue.createdBy ? issue.createdBy.class : 'Student'}</td>
-                        <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
-                        <td>
-                            <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.7rem;" onclick="updateIssueStatus('${issue._id}', 'Resolved')">
-                                <i class="fas fa-check"></i> Resolve
-                            </button>
-                        </td>
-                    `;
-                    table.appendChild(row);
-                });
-
-                // Update stats
-                updateStats(issues);
-                if (document.getElementById('stat-total-users')) document.getElementById('stat-total-users').innerText = allUsers.length;
-            } catch (err) {
-                console.error(err);
-            }
-        };
-
-        window.loadAdminIssues = loadAdminIssues;
-        document.addEventListener('DOMContentLoaded', loadAdminIssues);
-    </script>
+    <script src="admin.js"></script>
 </body>
 </html>

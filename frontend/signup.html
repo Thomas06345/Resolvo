@@ -38,33 +38,40 @@
                 <div class="form-group">
                     <label for="reg-role" class="required-field">Role</label>
                     <select id="reg-role" class="form-control" required>
-                        <option value="Student">Student</option>
-                        <option value="Faculty">Faculty</option>
-                        <option value="HoD">HoD (Head of Dept)</option>
-                        <option value="Admin">Admin</option>
+                        <option value="student">Student</option>
+                        <option value="faculty">Faculty</option>
+                        <option value="hod">HoD (Head of Dept)</option>
+                        <option value="admin">Admin</option>
                     </select>
                 </div>
                 
-                <span id="role-helper" class="helper-text">Enter your class and batch details</span>
-
-                <div id="dept-group" class="field-group">
+                <div id="invite-group" class="field-group hidden">
                     <div class="form-group">
-                        <label for="reg-dept" class="required-field">Department</label>
-                        <input type="text" id="reg-dept" class="form-control" placeholder="e.g. CSE" required>
+                        <label for="reg-invite" class="required-field">Invite Code</label>
+                        <input type="text" id="reg-invite" class="form-control" placeholder="e.g. FAC-CSE-A-2022-X7K9">
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                    <div id="class-group" class="field-group">
+                <div id="student-fields">
+                    <div id="dept-group" class="field-group">
                         <div class="form-group">
-                            <label for="reg-class" class="required-field">Class / Section</label>
-                            <input type="text" id="reg-class" class="form-control" placeholder="e.g. 3rd Year A" required>
+                            <label for="reg-dept" class="required-field">Department</label>
+                            <input type="text" id="reg-dept" class="form-control" placeholder="e.g. CSE" required>
                         </div>
                     </div>
-                    <div id="batch-group" class="field-group">
-                        <div class="form-group">
-                            <label for="reg-batch" class="required-field">Batch</label>
-                            <input type="text" id="reg-batch" class="form-control" placeholder="e.g. 2021-25" required>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div id="class-group" class="field-group">
+                            <div class="form-group">
+                                <label for="reg-class" class="required-field">Section</label>
+                                <input type="text" id="reg-class" class="form-control" placeholder="e.g. A" required>
+                            </div>
+                        </div>
+                        <div id="batch-group" class="field-group">
+                            <div class="form-group">
+                                <label for="reg-batch" class="required-field">Batch</label>
+                                <input type="text" id="reg-batch" class="form-control" placeholder="e.g. 2022" required>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -93,11 +100,9 @@
 
         // Role-based dynamic fields
         const roleSelect = document.getElementById('reg-role');
-        const deptGroup = document.getElementById('dept-group');
-        const classGroup = document.getElementById('class-group');
-        const batchGroup = document.getElementById('batch-group');
-        const roleHelper = document.getElementById('role-helper');
-
+        const inviteGroup = document.getElementById('invite-group');
+        const studentFields = document.getElementById('student-fields');
+        const inviteInput = document.getElementById('reg-invite');
         const deptInput = document.getElementById('reg-dept');
         const classInput = document.getElementById('reg-class');
         const batchInput = document.getElementById('reg-batch');
@@ -105,63 +110,31 @@
         function updateFields() {
             const role = roleSelect.value;
             
-            // Default: Hide all extra fields
-            deptGroup.classList.add('hidden');
-            classGroup.classList.add('hidden');
-            batchGroup.classList.add('hidden');
-            
-            // Disable inputs so they are not validated/submitted if hidden
-            deptInput.disabled = true;
-            classInput.disabled = true;
-            batchInput.disabled = true;
-            
-            // Remove required attribute initially
-            deptInput.required = false;
-            classInput.required = false;
-            batchInput.required = false;
-
-            if (role === 'Student') {
-                deptGroup.classList.remove('hidden');
-                classGroup.classList.remove('hidden');
-                batchGroup.classList.remove('hidden');
-                
-                deptInput.disabled = false;
-                classInput.disabled = false;
-                batchInput.disabled = false;
-                
+            if (role === 'student') {
+                inviteGroup.classList.add('hidden');
+                studentFields.classList.remove('hidden');
+                inviteInput.required = false;
                 deptInput.required = true;
                 classInput.required = true;
                 batchInput.required = true;
-                
-                roleHelper.textContent = "Enter your class and batch details";
-            } 
-            else if (role === 'Faculty') {
-                deptGroup.classList.remove('hidden');
-                classGroup.classList.remove('hidden');
-                
-                deptInput.disabled = false;
-                classInput.disabled = false;
-                
-                deptInput.required = true;
-                classInput.required = true;
-                
-                roleHelper.textContent = "Select your assigned class";
-            } 
-            else if (role === 'HoD') {
-                deptGroup.classList.remove('hidden');
-                deptInput.disabled = false;
-                deptInput.required = true;
-                
-                roleHelper.textContent = "Department-level access";
-            } 
-            else if (role === 'Admin') {
-                roleHelper.textContent = "Full system access";
+            } else if (role === 'faculty' || role === 'hod') {
+                inviteGroup.classList.remove('hidden');
+                studentFields.classList.add('hidden');
+                inviteInput.required = true;
+                deptInput.required = false;
+                classInput.required = false;
+                batchInput.required = false;
+            } else {
+                inviteGroup.classList.add('hidden');
+                studentFields.classList.add('hidden');
+                inviteInput.required = false;
+                deptInput.required = false;
+                classInput.required = false;
+                batchInput.required = false;
             }
         }
 
         roleSelect.addEventListener('change', updateFields);
-        
-        // Run once on load
         window.addEventListener('load', updateFields);
     </script>
 </body>

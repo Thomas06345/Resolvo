@@ -70,14 +70,14 @@ if (document.getElementById('login-form')) {
                 localStorage.setItem('user', JSON.stringify(data.user));
                 
                 // Role-based redirection
-                const role = data.user.role;
-                if (role === 'Student') {
+                const role = data.user.role.toLowerCase();
+                if (role === 'student') {
                     window.location.href = 'student-dashboard.html';
-                } else if (role === 'Faculty' || role === 'Faculty Advisor') {
+                } else if (role === 'faculty') {
                     window.location.href = 'faculty-dashboard.html';
-                } else if (role === 'HoD') {
+                } else if (role === 'hod') {
                     window.location.href = 'hod-dashboard.html';
-                } else if (role === 'Admin') {
+                } else if (role === 'admin') {
                     window.location.href = 'admin-dashboard.html';
                 } else {
                     window.location.href = 'dashboard.html';

@@ -31,7 +31,10 @@ const IssueSchema = new mongoose.Schema({
     department: {
         type: String,
     },
-    class: {
+    section: {
+        type: String,
+    },
+    batch: {
         type: String,
     },
     escalationLevel: {
