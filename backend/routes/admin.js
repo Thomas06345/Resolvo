@@ -13,6 +13,7 @@ const adminOnly = (req, res, next) => {
 
 // --- User Management ---
 router.get('/users', auth, adminOnly, adminController.getUsers);
+router.put('/users/:id', auth, adminOnly, adminController.updateUser);
 router.delete('/users/:id', auth, adminOnly, adminController.deleteUser);
 
 // --- Issue Management ---

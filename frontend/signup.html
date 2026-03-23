@@ -29,7 +29,7 @@
                 <div class="form-group">
                     <label for="reg-email" class="required-field">Email Address</label>
                     <input type="email" id="reg-email" class="form-control" placeholder="Use official email" required autocomplete="new-email">
-                    <span class="helper-text" style="margin-top: 0.5rem;">Students: use @sjcet.ac.in email</span>
+                    <span class="helper-text" style="margin-top: 0.5rem;">Students: use @sjcetpalai.ac.in email</span>
                 </div>
 
                 <div class="form-group">
@@ -48,13 +48,48 @@
                     </select>
                 </div>
 
-                <div class="form-group">
-                    <label for="reg-invite" class="required-field">Invite Code</label>
-                    <input type="text" id="reg-invite" class="form-control" placeholder="Select a role first" required>
-                    <span class="helper-text" style="margin-top: 0.5rem;">Enter the invite code provided by Admin</span>
+                <div id="dynamic-fields">
+                    <div class="form-group">
+                        <label for="reg-dept" class="required-field">Department</label>
+                        <select id="reg-dept" class="form-control" required>
+                            <option value="" disabled selected>Select Department</option>
+                            <option value="CSE">CSE</option>
+                            <option value="ECE">ECE</option>
+                            <option value="EEE">EEE</option>
+                            <option value="ME">ME</option>
+                            <option value="CE">CE</option>
+                            <option value="AD">AD</option>
+                            <option value="MCA">MCA</option>
+                        </select>
+                    </div>
+
+                    <div id="section-batch-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label for="reg-section" class="required-field">Section</label>
+                            <select id="reg-section" class="form-control">
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="reg-batch" class="required-field">Batch</label>
+                            <input type="number" id="reg-batch" class="form-control" placeholder="e.g. 2022">
+                        </div>
+                    </div>
                 </div>
 
-                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+                <div class="form-group" style="margin-top: 1.5rem; padding: 1.5rem; background: var(--bg-main); border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <label class="required-field" style="margin-bottom: 0;">Invite Code</label>
+                        <button type="button" class="btn btn-secondary" id="btn-generate-code" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                            <i class="fas fa-magic"></i> Generate Code
+                        </button>
+                    </div>
+                    <input type="text" id="reg-invite" class="form-control" placeholder="Generate or enter code" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1.5rem;">
                     Create Account <i class="fas fa-user-plus"></i>
                 </button>
             </form>
@@ -66,24 +101,101 @@
             </div>
         </div>
     </div>
+    <!-- Code Generation Modal -->
+    <div id="code-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px; text-align: center;">
+            <div class="confirm-icon" style="background: var(--status-progress-bg); color: var(--status-progress-text);">
+                <i class="fas fa-ticket-alt"></i>
+            </div>
+            <h3 class="confirm-title">Your Invite Code</h3>
+            <p class="confirm-text">Use this code to complete your registration.</p>
+            <div style="background: var(--bg-main); padding: 1rem; border-radius: var(--radius-md); border: 2px dashed var(--primary-indigo); margin-bottom: 2rem;">
+                <code id="generated-code-display" style="font-size: 1.25rem; font-weight: 700; color: var(--primary-indigo); letter-spacing: 1px;"></code>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn btn-secondary" onclick="copyGeneratedCode()" style="flex: 1;">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+                <button class="btn btn-primary" onclick="closeCodeModal()" style="flex: 1;">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script src="api-config.js"></script>
     <script src="auth.js"></script>
     <script>
         const roleSelect = document.getElementById('reg-role');
+        const deptSelect = document.getElementById('reg-dept');
+        const sectionSelect = document.getElementById('reg-section');
+        const batchInput = document.getElementById('reg-batch');
         const inviteInput = document.getElementById('reg-invite');
+        const sectionBatchGroup = document.getElementById('section-batch-group');
+        const btnGenerate = document.getElementById('btn-generate-code');
 
         roleSelect.addEventListener('change', () => {
             const role = roleSelect.value;
-            if (role === 'student') {
-                inviteInput.placeholder = 'Enter student invite code (STU-...)';
-            } else if (role === 'faculty') {
-                inviteInput.placeholder = 'Enter faculty invite code (FAC-...)';
-            } else if (role === 'hod') {
-                inviteInput.placeholder = 'Enter HOD invite code (HOD-...)';
+            // Toggle visibility of section/batch for HOD
+            if (role === 'hod') {
+                sectionBatchGroup.style.display = 'none';
+                sectionSelect.required = false;
+                batchInput.required = false;
             } else {
-                inviteInput.placeholder = 'Select a role first';
+                sectionBatchGroup.style.display = 'grid';
+                sectionSelect.required = true;
+                batchInput.required = true;
             }
         });
+
+        btnGenerate.addEventListener('click', async () => {
+            const role = roleSelect.value;
+            const department = deptSelect.value;
+            const section = sectionSelect.value;
+            const batch = batchInput.value;
+
+            if (!role || !department || (role !== 'hod' && (!section || !batch))) {
+                alert('Please fill in Role, Department, Section, and Batch first.');
+                return;
+            }
+
+            try {
+                btnGenerate.disabled = true;
+                btnGenerate.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+                
+                const res = await fetch('/api/auth/generate-invite', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ role, department, section, batch })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('generated-code-display').textContent = data.code;
+                    document.getElementById('code-modal').classList.add('active');
+                    inviteInput.value = data.code;
+                } else {
+                    const err = await res.json();
+                    alert(err.msg || 'Generation failed');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection error');
+            } finally {
+                btnGenerate.disabled = false;
+                btnGenerate.innerHTML = '<i class="fas fa-magic"></i> Generate Code';
+            }
+        });
+
+        window.copyGeneratedCode = () => {
+            const code = document.getElementById('generated-code-display').textContent;
+            navigator.clipboard.writeText(code);
+            alert('Code copied successfully');
+        };
+
+        window.closeCodeModal = () => {
+            document.getElementById('code-modal').classList.remove('active');
+        };
     </script>
 </body>
 </html>

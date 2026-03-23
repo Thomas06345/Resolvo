@@ -14,96 +14,73 @@ const validatePassword = (password) => {
 };
 
 exports.register = async (req, res) => {
-    const { name, email, password, inviteCode, role: selectedRole } = req.body;
+    const { name, email, password, inviteCode, role: selectedRole, department, section, batch } = req.body;
     const username = email;
 
     try {
-        // 1. Password validation
+        // 1. Email Domain Check
+        if (!email.endsWith('@sjcetpalai.ac.in') && email !== 'admin@resolvo.com') {
+            return res.status(400).json({ msg: 'Only @sjcetpalai.ac.in emails allowed' });
+        }
+
+        // 2. Password validation
         if (!validatePassword(password)) {
             return res.status(400).json({ 
                 msg: 'Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one special character.' 
             });
         }
 
-        // 2. Check if user already exists
+        // 3. Check if user already exists
         let user = await User.findOne({ email });
         if (user) return res.status(400).json({ msg: 'User already exists' });
 
-        // 3. Validate Invite Code
+        // 4. Validate Invite Code
         if (!inviteCode) return res.status(400).json({ msg: 'Invite code is required' });
         const invite = await InviteCode.findOne({ code: inviteCode, isUsed: false });
         
         if (!invite) return res.status(400).json({ msg: 'Invalid or already used invite code' });
         
-        // --- ROLE MATCHING CHECK ---
+        // --- STRICT VALIDATION: Code must match role + details ---
         if (selectedRole !== invite.role) {
-            return res.status(400).json({ msg: 'Selected role does not match the provided invite code' });
+            return res.status(400).json({ msg: 'Selected role does not match invite code' });
         }
-
-        if (invite.expiresAt && new Date() > invite.expiresAt) {
-            return res.status(400).json({ msg: 'Invite code has expired' });
+        if (invite.department && department !== invite.department) {
+            return res.status(400).json({ msg: 'Department does not match invite code' });
+        }
+        if (invite.section && section !== invite.section) {
+            return res.status(400).json({ msg: 'Section does not match invite code' });
+        }
+        if (invite.batch && batch !== invite.batch) {
+            return res.status(400).json({ msg: 'Batch does not match invite code' });
         }
 
         const role = invite.role;
 
-        // 4. Role-based logic and uniqueness checks
-        let finalData = { name, email, username, role, password };
+        // 5. Constraint Rules (HOD & Faculty limits)
+        let finalData = { name, email, username, role, password, department, section, batch };
 
-        if (role === 'admin') {
-            const adminExists = await User.findOne({ role: 'admin' });
-            // Temporary: Allow replacing existing admin named "nidhish" if necessary
-            // In a production environment, you would use a migration script or direct DB access
-            if (adminExists) {
-                if (adminExists.email !== 'admin@resolvo.com') {
-                    // This is likely an old/incorrect admin account, we will allow the new one
-                    // to be created if it uses the correct email admin@resolvo.com
-                    console.log('Old admin found, allowing new admin creation with official email');
-                } else {
-                    return res.status(400).json({ msg: 'Admin already exists' });
-                }
-            }
-            if (email !== 'admin@resolvo.com') {
-                return res.status(400).json({ msg: 'Invalid admin email address' });
-            }
-            finalData.department = null;
-            finalData.section = null;
-            finalData.batch = null;
+        if (role === 'hod') {
+            const existingHod = await User.findOne({ role: 'hod', department });
+            if (existingHod) return res.status(400).json({ msg: 'HOD already exists for this department' });
         } 
-        else if (role === 'student') {
-            if (!email.endsWith('@sjcet.ac.in')) {
-                return res.status(400).json({ msg: 'Students must use @sjcet.ac.in email' });
+        else if (role === 'faculty') {
+            const facultyCount = await User.countDocuments({ role: 'faculty', department, section, batch });
+            if (facultyCount >= 3) {
+                return res.status(400).json({ msg: 'Maximum faculty limit (3) reached for this class' });
             }
-            finalData.department = invite.department;
-            finalData.section = invite.section;
-            finalData.batch = invite.batch;
-        } 
-        else if (role === 'faculty' || role === 'hod') {
-            // Faculty/HoD email validation (can be customized)
-            if (!email.includes('@')) {
-                return res.status(400).json({ msg: 'Invalid official email address' });
-            }
-
-            if (role === 'hod') {
-                const existingHod = await User.findOne({ role: 'hod', department: invite.department });
-                if (existingHod) return res.status(400).json({ msg: `HOD already exists for ${invite.department}` });
-            }
-
-            finalData.department = invite.department;
-            finalData.section = invite.section;
-            finalData.batch = invite.batch;
         }
 
-        // 5. Create User
+        // 6. Create User
         user = new User(finalData);
         const salt = await bcrypt.genSalt(10);
         user.password = await bcrypt.hash(password, salt);
         await user.save();
 
-        // 6. Mark Invite Code as used
+        // 7. Mark Invite Code as used
         invite.isUsed = true;
         await invite.save();
 
-        // 7. Return JWT
+        // 8. Return JWT
         const payload = { 
             user: { 
                 id: user.id, 
@@ -136,14 +113,29 @@ exports.register = async (req, res) => {
 };
 
 exports.login = async (req, res) => {
-    const { email, password } = req.body;
+    const { email, password, inviteCode } = req.body;
 
     try {
+        // Special Admin Login
+        if (email === 'admin@resolvo.com' && password === 'Admin@123') {
+            const adminUser = await User.findOne({ email: 'admin@resolvo.com', role: 'admin' });
+            if (!adminUser) return res.status(401).json({ msg: 'Admin account not found. Please contact system owner.' });
+            
+            const payload = { user: { id: adminUser.id, role: 'admin' } };
+            const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '24h' });
+            return res.json({ token, user: adminUser });
+        }
+
+        // Regular User Login
         let user = await User.findOne({ email });
         if (!user) return res.status(400).json({ msg: 'Invalid Credentials' });
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(400).json({ msg: 'Invalid Credentials' });
+
+        // Validate Invite Code matches the registered one
+        const invite = await InviteCode.findOne({ code: inviteCode });
+        if (!invite) return res.status(400).json({ msg: 'Invalid Invite Code' });
 
         const payload = { 
             user: { 

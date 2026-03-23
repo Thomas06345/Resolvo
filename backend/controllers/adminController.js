@@ -45,6 +45,24 @@ exports.deleteIssue = async (req, res) => {
     }
 };
 
+exports.updateUser = async (req, res) => {
+    const { name, department, section, batch } = req.body;
+    try {
+        let user = await User.findById(req.params.id);
+        if (!user) return res.status(404).json({ msg: 'User not found' });
+
+        if (name) user.name = name;
+        if (department) user.department = department;
+        if (section) user.section = section;
+        if (batch) user.batch = batch;
+
+        await user.save();
+        res.json(user);
+    } catch (err) {
+        res.status(500).json({ msg: 'Server Error' });
+    }
+};
+
 // --- Invite Code Management ---
 exports.generateInviteCode = async (req, res) => {
     const { role, department, section, batch, expiresAt } = req.body;

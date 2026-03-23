@@ -12,6 +12,9 @@ if (document.getElementById('register-form')) {
             email: email,
             password: document.getElementById('reg-password').value,
             role: document.getElementById('reg-role').value,
+            department: document.getElementById('reg-dept').value,
+            section: document.getElementById('reg-section').value,
+            batch: document.getElementById('reg-batch').value,
             inviteCode: document.getElementById('reg-invite').value
         };
 
@@ -51,13 +54,14 @@ if (document.getElementById('login-form')) {
         e.preventDefault();
         const email = document.getElementById('login-email').value;
         const password = document.getElementById('login-password').value;
+        const inviteCode = document.getElementById('login-invite').value;
 
         try {
             console.log('Sending login request to:', `${API_URL}/auth/login`);
             const res = await fetch(`${API_URL}/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password })
+                body: JSON.stringify({ email, password, inviteCode })
             });
             
             const data = await res.json();
