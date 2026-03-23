@@ -14,7 +14,7 @@ const validatePassword = (password) => {
 };
 
 exports.register = async (req, res) => {
-    const { name, email, password, inviteCode } = req.body;
+    const { name, email, password, inviteCode, role: selectedRole } = req.body;
     const username = email;
 
     try {
@@ -34,6 +34,12 @@ exports.register = async (req, res) => {
         const invite = await InviteCode.findOne({ code: inviteCode, isUsed: false });
         
         if (!invite) return res.status(400).json({ msg: 'Invalid or already used invite code' });
+        
+        // --- ROLE MATCHING CHECK ---
+        if (selectedRole !== invite.role) {
+            return res.status(400).json({ msg: 'Selected role does not match the provided invite code' });
+        }
+
         if (invite.expiresAt && new Date() > invite.expiresAt) {
             return res.status(400).json({ msg: 'Invite code has expired' });
         }

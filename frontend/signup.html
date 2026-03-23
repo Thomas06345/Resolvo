@@ -39,9 +39,19 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="reg-role" class="required-field">Role</label>
+                    <select id="reg-role" class="form-control" required>
+                        <option value="" disabled selected>Select your role</option>
+                        <option value="student">Student</option>
+                        <option value="faculty">Faculty</option>
+                        <option value="hod">HoD (Head of Dept)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
                     <label for="reg-invite" class="required-field">Invite Code</label>
-                    <input type="text" id="reg-invite" class="form-control" placeholder="e.g. STU-CSE-2022-A-X7K9" required>
-                    <span class="helper-text" style="margin-top: 0.5rem;">Required for all roles. Get from your Admin/Dept.</span>
+                    <input type="text" id="reg-invite" class="form-control" placeholder="Select a role first" required>
+                    <span class="helper-text" style="margin-top: 0.5rem;">Enter the invite code provided by Admin</span>
                 </div>
 
                 <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
@@ -58,5 +68,22 @@
     </div>
     <script src="api-config.js"></script>
     <script src="auth.js"></script>
+    <script>
+        const roleSelect = document.getElementById('reg-role');
+        const inviteInput = document.getElementById('reg-invite');
+
+        roleSelect.addEventListener('change', () => {
+            const role = roleSelect.value;
+            if (role === 'student') {
+                inviteInput.placeholder = 'Enter student invite code (STU-...)';
+            } else if (role === 'faculty') {
+                inviteInput.placeholder = 'Enter faculty invite code (FAC-...)';
+            } else if (role === 'hod') {
+                inviteInput.placeholder = 'Enter HOD invite code (HOD-...)';
+            } else {
+                inviteInput.placeholder = 'Select a role first';
+            }
+        });
+    </script>
 </body>
 </html>

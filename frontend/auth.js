@@ -11,6 +11,7 @@ if (document.getElementById('register-form')) {
             name: document.getElementById('reg-name').value,
             email: email,
             password: document.getElementById('reg-password').value,
+            role: document.getElementById('reg-role').value,
             inviteCode: document.getElementById('reg-invite').value
         };
 
