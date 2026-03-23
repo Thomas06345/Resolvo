@@ -140,7 +140,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.hideInviteModal = () => document.getElementById('invite-modal').classList.remove('active');
     window.toggleInviteFields = () => {
         const role = document.getElementById('invite-role').value;
-        document.getElementById('faculty-fields').style.display = role === 'faculty' ? 'block' : 'none';
+        const facultyFields = document.getElementById('faculty-fields');
+        facultyFields.style.display = (role === 'faculty' || role === 'student') ? 'block' : 'none';
     };
 
     document.getElementById('invite-form').addEventListener('submit', async (e) => {

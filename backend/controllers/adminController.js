@@ -15,6 +15,10 @@ exports.getUsers = async (req, res) => {
 
 exports.deleteUser = async (req, res) => {
     try {
+        const userToDelete = await User.findById(req.params.id);
+        if (userToDelete && userToDelete.role === 'admin') {
+            return res.status(403).json({ msg: 'Cannot delete the admin account' });
+        }
         await User.findByIdAndDelete(req.params.id);
         res.json({ msg: 'User deleted' });
     } catch (err) {
@@ -43,16 +47,20 @@ exports.deleteIssue = async (req, res) => {
 
 // --- Invite Code Management ---
 exports.generateInviteCode = async (req, res) => {
-    const { role, department, section, batch } = req.body;
+    const { role, department, section, batch, expiresAt } = req.body;
     
     try {
         const randomSuffix = crypto.randomBytes(2).toString('hex').toUpperCase();
         let code = '';
         
-        if (role === 'faculty') {
+        if (role === 'student') {
+            code = `STU-${department}-${batch}-${section}-${randomSuffix}`;
+        } else if (role === 'faculty') {
             code = `FAC-${department}-${section}-${batch}-${randomSuffix}`;
         } else if (role === 'hod') {
             code = `HOD-${department}-${randomSuffix}`;
+        } else if (role === 'admin') {
+            code = `ADM-MASTER-${randomSuffix}`;
         } else {
             return res.status(400).json({ msg: 'Invalid role for invite code' });
         }
@@ -60,15 +68,17 @@ exports.generateInviteCode = async (req, res) => {
         const newCode = new InviteCode({
             code,
             role,
-            department,
-            section,
-            batch,
-            createdBy: req.user.id
+            department: role === 'admin' ? null : department,
+            section: (role === 'student' || role === 'faculty') ? section : null,
+            batch: (role === 'student' || role === 'faculty') ? batch : null,
+            createdBy: req.user.id,
+            expiresAt: expiresAt || null
         });
 
         await newCode.save();
         res.json(newCode);
     } catch (err) {
+        console.error(err);
         res.status(500).json({ msg: 'Server Error' });
     }
 };

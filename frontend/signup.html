@@ -28,55 +28,21 @@
                 
                 <div class="form-group">
                     <label for="reg-email" class="required-field">Email Address</label>
-                    <input type="email" id="reg-email" class="form-control" placeholder="name@college.edu" required autocomplete="new-email">
+                    <input type="email" id="reg-email" class="form-control" placeholder="Use official email" required autocomplete="new-email">
+                    <span class="helper-text" style="margin-top: 0.5rem;">Students: use @sjcet.ac.in email</span>
                 </div>
+
                 <div class="form-group">
                     <label for="reg-password" class="required-field">Password</label>
                     <input type="password" id="reg-password" class="form-control" placeholder="••••••••" required autocomplete="new-password">
+                    <span class="helper-text" style="margin-top: 0.5rem;">Min 8 chars, 1 Upper, 1 Lower, 1 Number, 1 Special</span>
                 </div>
 
                 <div class="form-group">
-                    <label for="reg-role" class="required-field">Role</label>
-                    <select id="reg-role" class="form-control" required>
-                        <option value="student">Student</option>
-                        <option value="faculty">Faculty</option>
-                        <option value="hod">HoD (Head of Dept)</option>
-                        <option value="admin">Admin</option>
-                    </select>
+                    <label for="reg-invite" class="required-field">Invite Code</label>
+                    <input type="text" id="reg-invite" class="form-control" placeholder="e.g. STU-CSE-2022-A-X7K9" required>
+                    <span class="helper-text" style="margin-top: 0.5rem;">Required for all roles. Get from your Admin/Dept.</span>
                 </div>
-                
-                <div id="invite-group" class="field-group hidden">
-                    <div class="form-group">
-                        <label for="reg-invite" class="required-field">Invite Code</label>
-                        <input type="text" id="reg-invite" class="form-control" placeholder="e.g. FAC-CSE-A-2022-X7K9">
-                    </div>
-                </div>
-
-                <div id="student-fields">
-                    <div id="dept-group" class="field-group">
-                        <div class="form-group">
-                            <label for="reg-dept" class="required-field">Department</label>
-                            <input type="text" id="reg-dept" class="form-control" placeholder="e.g. CSE" required>
-                        </div>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div id="class-group" class="field-group">
-                            <div class="form-group">
-                                <label for="reg-class" class="required-field">Section</label>
-                                <input type="text" id="reg-class" class="form-control" placeholder="e.g. A" required>
-                            </div>
-                        </div>
-                        <div id="batch-group" class="field-group">
-                            <div class="form-group">
-                                <label for="reg-batch" class="required-field">Batch</label>
-                                <input type="text" id="reg-batch" class="form-control" placeholder="e.g. 2022" required>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <input type="hidden" id="reg-username" value="">
 
                 <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
                     Create Account <i class="fas fa-user-plus"></i>
@@ -92,50 +58,5 @@
     </div>
     <script src="api-config.js"></script>
     <script src="auth.js"></script>
-    <script>
-        // Sync username with email for simple login
-        document.getElementById('reg-email').addEventListener('input', (e) => {
-            document.getElementById('reg-username').value = e.target.value;
-        });
-
-        // Role-based dynamic fields
-        const roleSelect = document.getElementById('reg-role');
-        const inviteGroup = document.getElementById('invite-group');
-        const studentFields = document.getElementById('student-fields');
-        const inviteInput = document.getElementById('reg-invite');
-        const deptInput = document.getElementById('reg-dept');
-        const classInput = document.getElementById('reg-class');
-        const batchInput = document.getElementById('reg-batch');
-
-        function updateFields() {
-            const role = roleSelect.value;
-            
-            if (role === 'student') {
-                inviteGroup.classList.add('hidden');
-                studentFields.classList.remove('hidden');
-                inviteInput.required = false;
-                deptInput.required = true;
-                classInput.required = true;
-                batchInput.required = true;
-            } else if (role === 'faculty' || role === 'hod') {
-                inviteGroup.classList.remove('hidden');
-                studentFields.classList.add('hidden');
-                inviteInput.required = true;
-                deptInput.required = false;
-                classInput.required = false;
-                batchInput.required = false;
-            } else {
-                inviteGroup.classList.add('hidden');
-                studentFields.classList.add('hidden');
-                inviteInput.required = false;
-                deptInput.required = false;
-                classInput.required = false;
-                batchInput.required = false;
-            }
-        }
-
-        roleSelect.addEventListener('change', updateFields);
-        window.addEventListener('load', updateFields);
-    </script>
 </body>
 </html>

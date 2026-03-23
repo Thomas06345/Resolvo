@@ -8,12 +8,12 @@ const InviteCodeSchema = new mongoose.Schema({
     },
     role: {
         type: String,
-        enum: ['Faculty', 'HoD'],
+        enum: ['student', 'faculty', 'hod', 'admin'],
         required: true
     },
     department: {
         type: String,
-        required: true
+        // Optional for Admin
     },
     section: {
         type: String // Optional, for Faculty
