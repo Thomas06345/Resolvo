@@ -3,27 +3,34 @@ const user = JSON.parse(localStorage.getItem('user'));
 const token = localStorage.getItem('token');
 const API_URL = window.API_BASE;
 
+// Page context
+const currentPath = window.location.pathname;
+const currentPage = currentPath.split('/').pop() || 'index.html';
+
 // Auth protection: Redirect to login if not authenticated
-if (!token && !window.location.pathname.endsWith('index.html') && !window.location.pathname.endsWith('signup.html')) {
+const isAuthPage = currentPage === 'index.html' || currentPage === 'signup.html' || currentPage === '';
+if (!token && !isAuthPage) {
     window.location.href = 'index.html';
 }
 
 // Role-based protection
-const currentPath = window.location.pathname;
-const currentPage = currentPath.split('/').pop() || 'index.html';
-
 if (user && token) {
+    const role = user.role.toLowerCase();
     let targetPage = '';
-    if (user.role === 'Student') targetPage = 'student-dashboard.html';
-    else if (['Faculty', 'Faculty Advisor'].includes(user.role)) targetPage = 'faculty-dashboard.html';
-    else if (user.role === 'HoD') targetPage = 'hod-dashboard.html';
-    else if (user.role === 'Admin') targetPage = 'admin-dashboard.html';
+    
+    if (role === 'student') targetPage = 'student-dashboard.html';
+    else if (role === 'faculty' || role === 'faculty advisor') targetPage = 'faculty-dashboard.html';
+    else if (role === 'hod') targetPage = 'hod-dashboard.html';
+    else if (role === 'admin') targetPage = 'admin-dashboard.html';
 
     const dashboardPages = ['student-dashboard.html', 'faculty-dashboard.html', 'hod-dashboard.html', 'admin-dashboard.html', 'dashboard.html'];
     
     // Only redirect if we are on a generic dashboard page and it's not the right one
-    if (currentPage === 'dashboard.html' || (dashboardPages.includes(currentPage) && currentPage !== targetPage)) {
-        window.location.href = targetPage;
+    if (targetPage && (currentPage === 'dashboard.html' || (dashboardPages.includes(currentPage) && currentPage !== targetPage))) {
+        // Prevent infinite loops by checking if we're already there
+        if (currentPage !== targetPage) {
+            window.location.href = targetPage;
+        }
     }
 }
 

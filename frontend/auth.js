@@ -9,13 +9,9 @@ if (document.getElementById('register-form')) {
 
         const userData = {
             name: document.getElementById('reg-name').value,
-            username: username,
             email: email,
             password: document.getElementById('reg-password').value,
-            role: document.getElementById('reg-role').value,
-            department: document.getElementById('reg-dept').value || '',
-            class: document.getElementById('reg-class').value || '',
-            batch: document.getElementById('reg-batch').value || ''
+            inviteCode: document.getElementById('reg-invite').value
         };
 
         try {

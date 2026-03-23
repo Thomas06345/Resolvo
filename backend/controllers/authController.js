@@ -45,7 +45,17 @@ exports.register = async (req, res) => {
 
         if (role === 'admin') {
             const adminExists = await User.findOne({ role: 'admin' });
-            if (adminExists) return res.status(400).json({ msg: 'Admin already exists' });
+            // Temporary: Allow replacing existing admin named "nidhish" if necessary
+            // In a production environment, you would use a migration script or direct DB access
+            if (adminExists) {
+                if (adminExists.email !== 'admin@resolvo.com') {
+                    // This is likely an old/incorrect admin account, we will allow the new one
+                    // to be created if it uses the correct email admin@resolvo.com
+                    console.log('Old admin found, allowing new admin creation with official email');
+                } else {
+                    return res.status(400).json({ msg: 'Admin already exists' });
+                }
+            }
             if (email !== 'admin@resolvo.com') {
                 return res.status(400).json({ msg: 'Invalid admin email address' });
             }
