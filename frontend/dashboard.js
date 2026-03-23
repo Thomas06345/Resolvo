@@ -123,13 +123,14 @@ const initSidebar = () => {
 
     // Dynamic Sidebar Items based on Role
     if (sidebarMenu && user) {
+        const role = user.role.toLowerCase();
         let menuHtml = `
             <a href="dashboard.html" class="menu-item ${currentPage.includes('dashboard') ? 'active' : ''}">
                 <i class="fas fa-th-large"></i><span>Dashboard</span>
             </a>
         `;
 
-        if (user.role === 'Student') {
+        if (role === 'student') {
             menuHtml += `
                 <a href="submit-issue.html" class="menu-item ${currentPage === 'submit-issue.html' ? 'active' : ''}">
                     <i class="fas fa-plus-circle"></i><span>Submit Issue</span>
@@ -138,25 +139,22 @@ const initSidebar = () => {
                     <i class="fas fa-list-check"></i><span>My Issues</span>
                 </a>
             `;
-        } else if (['Faculty', 'Faculty Advisor'].includes(user.role)) {
+        } else if (role === 'faculty' || role === 'faculty advisor') {
             menuHtml += `
                 <a href="assigned-issues.html" class="menu-item ${currentPage === 'assigned-issues.html' ? 'active' : ''}">
                     <i class="fas fa-tasks"></i><span>Assigned Issues</span>
                 </a>
             `;
-        } else if (user.role === 'HoD') {
+        } else if (role === 'hod') {
             menuHtml += `
                 <a href="department-issues.html" class="menu-item ${currentPage === 'department-issues.html' ? 'active' : ''}">
                     <i class="fas fa-building"></i><span>Department Issues</span>
                 </a>
             `;
-        } else if (user.role === 'Admin') {
+        } else if (role === 'admin') {
             menuHtml += `
-                <a href="admin-issues.html" class="menu-item ${currentPage === 'admin-issues.html' ? 'active' : ''}">
-                    <i class="fas fa-globe"></i><span>All Issues</span>
-                </a>
-                <a href="users.html" class="menu-item ${currentPage === 'users.html' ? 'active' : ''}">
-                    <i class="fas fa-user-shield"></i><span>Users</span>
+                <a href="admin-dashboard.html" class="menu-item ${currentPage === 'admin-dashboard.html' ? 'active' : ''}">
+                    <i class="fas fa-shield-alt"></i><span>Admin Panel</span>
                 </a>
             `;
         }
@@ -252,46 +250,56 @@ function canShowInProgressForIssue(issue, role, userId) {
 window.userWasLastForwarderOfIssue = userWasLastForwarderOfIssue;
 window.canShowInProgressForIssue = canShowInProgressForIssue;
 
+window.voteIssue = async (id) => {
+    try {
+        const res = await fetch(`${API_URL}/issues/vote/${id}`, {
+            method: 'POST',
+            headers: { 'x-auth-token': token }
+        });
+        if (res.ok) {
+            showNotification('Vote recorded!');
+            if (typeof loadIssues === 'function') loadIssues();
+        } else {
+            const data = await res.json();
+            showNotification(data.msg || 'Voting failed', 'error');
+        }
+    } catch (err) {
+        console.error(err);
+        showNotification('Server error', 'error');
+    }
+};
+
 const loadIssues = async () => {
     const list = document.getElementById('issues-list');
     if (!list) return;
 
     try {
+        const role = user.role.toLowerCase();
         let endpoint = `${API_URL}/issues`;
-        if (user.role === 'Student') endpoint = `${API_URL}/issues/student`;
-        else if (['Faculty', 'Faculty Advisor'].includes(user.role)) endpoint = `${API_URL}/issues/faculty`;
-        else if (user.role === 'HoD') endpoint = `${API_URL}/issues/hod`;
-        else if (user.role === 'Admin') endpoint = `${API_URL}/issues/admin`;
+        if (role === 'student') endpoint = `${API_URL}/issues/student`;
+        else if (role === 'faculty' || role === 'faculty advisor') endpoint = `${API_URL}/issues/faculty`;
+        else if (role === 'hod') endpoint = `${API_URL}/issues/hod`;
+        else if (role === 'admin') endpoint = `${API_URL}/issues/admin`;
 
         const res = await fetch(endpoint, { headers: { 'x-auth-token': token } });
         const data = await res.json();
         
-        let issues = [];
         let displayIssues = [];
         
-        if (user.role === 'Student') {
-            // Student API returns { myIssues, publicIssues }
+        if (role === 'student') {
             const myIssues = data.myIssues || [];
             const publicIssues = data.publicIssues || [];
-            issues = [...myIssues, ...publicIssues];
-            // On dashboard, show latest 3 personal issues only (not public feed)
+            // On dashboard, show latest 3 personal issues
             displayIssues = myIssues.slice(0, 3);
-            // Stats count only issues this user submitted; public issues are excluded
             updateStats(myIssues);
         } else {
-            issues = data;
-            displayIssues = issues.slice(0, 5);
-            updateStats(issues);
+            displayIssues = data.slice(0, 5);
+            updateStats(data);
         }
 
         list.innerHTML = '';
-        if (!Array.isArray(displayIssues) || displayIssues.length === 0) {
-            list.innerHTML = `
-                <div class="empty-state">
-                    <i class="fas fa-inbox"></i>
-                    <p>${user.role === 'Student' ? 'No recent issues found.' : 'No issues found in your workspace yet.'}</p>
-                </div>
-            `;
+        if (displayIssues.length === 0) {
+            list.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>No recent issues found.</p></div>`;
             return;
         }
 
@@ -300,63 +308,48 @@ const loadIssues = async () => {
             const row = document.createElement('div');
             row.className = 'issue-row';
             
-            // Action buttons for non-students (In Progress only for current assignee escalation level)
             let actionButtons = '';
             const esc = issue.escalationLevel || 1;
             const currentUserId = user && String(user.id || user._id || '');
-            if (user.role !== 'Student' && issue.status !== 'Resolved') {
-                const showIP = canShowInProgressForIssue(issue, user.role, currentUserId);
+
+            if (role !== 'student' && issue.status !== 'Resolved') {
                 let canResolve = false;
                 let canForward = false;
-                if (['Faculty', 'Faculty Advisor'].includes(user.role)) {
+                if (role === 'faculty' || role === 'faculty advisor') {
                     canResolve = esc === 1;
                     canForward = esc === 1;
-                } else if (user.role === 'HoD') {
-                    // Level 3+ is with Admin — HoD cannot resolve or forward
+                } else if (role === 'hod') {
                     canResolve = esc === 2;
                     canForward = esc === 2;
-                } else if (user.role === 'Admin') {
+                } else if (role === 'admin') {
                     canResolve = true;
-                    canForward = false;
                 }
+
                 const parts = [];
-                if (showIP) {
-                    parts.push(`<button class="btn btn-primary" onclick="updateIssueStatus('${issue._id}', 'In Progress')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--primary-indigo);">
-                            <i class="fas fa-spinner"></i> In Progress
-                        </button>`);
-                }
                 if (canResolve) {
-                    parts.push(`<button class="btn btn-primary" onclick="updateIssueStatus('${issue._id}', 'Resolved')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-success);">
+                    parts.push(`<button class="btn btn-primary" onclick="updateIssueStatus('${issue._id}', 'Resolved')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-success); border:none;">
                             <i class="fas fa-check"></i> Resolve
                         </button>`);
                 }
                 if (canForward) {
-                    parts.push(`<button class="btn btn-primary" onclick="escalateIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-warning);">
+                    parts.push(`<button class="btn btn-primary" onclick="escalateIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--color-warning); border:none;">
                             <i class="fas fa-arrow-up"></i> Forward
                         </button>`);
                 }
-                if (parts.length) {
-                    actionButtons = `<div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">${parts.join('')}</div>`;
-                }
-            } else if (user.role === 'Student' && issue.createdBy === user.id) {
-                // Delete option for students on their own issues
-                actionButtons = `
-                    <button class="btn btn-danger" onclick="deleteIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: #fee2e2; color: #ef4444; border: none; margin-left: 0.5rem;">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                `;
+                if (parts.length) actionButtons = `<div style="display: flex; gap: 0.5rem;">${parts.join('')}</div>`;
+            } else if (role === 'student' && issue.createdBy === currentUserId) {
+                actionButtons = `<button class="btn btn-danger" onclick="deleteIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: #fee2e2; color: #ef4444; border: none;"><i class="fas fa-trash-alt"></i></button>`;
             }
 
-            // Reporter info for authorities (privacy)
             let reporterInfo = '';
-            if (user.role !== 'Student') {
-                reporterInfo = `<span><i class="fas fa-user-graduate"></i> ${issue.createdBy ? issue.createdBy.class : 'Student'}</span>`;
+            if (role !== 'student') {
+                const dept = issue.createdBy ? issue.createdBy.department : 'N/A';
+                const section = issue.createdBy ? issue.createdBy.section : 'N/A';
+                reporterInfo = `<span><i class="fas fa-user-graduate"></i> ${dept} - ${section}</span>`;
             }
 
             row.innerHTML = `
-                <div class="issue-icon">
-                    <i class="fas fa-file-alt"></i>
-                </div>
+                <div class="issue-icon"><i class="fas fa-file-alt"></i></div>
                 <div class="issue-content">
                     <h4>${issue.title}</h4>
                     <div class="issue-meta">
@@ -368,15 +361,12 @@ const loadIssues = async () => {
                     <span class="badge badge-${statusClass}">${issue.status}</span>
                     ${actionButtons}
                 </div>
-                <div class="issue-time">
-                    ${new Date(issue.createdAt).toLocaleDateString()}
-                </div>
+                <div class="issue-time">${new Date(issue.createdAt).toLocaleDateString()}</div>
             `;
             list.appendChild(row);
         });
     } catch (err) {
         console.error('Failed to load issues:', err);
-        list.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Could not load issues at this time.</p></div>';
     }
 };
 

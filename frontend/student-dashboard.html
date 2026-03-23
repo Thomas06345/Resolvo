@@ -103,21 +103,108 @@
 
             <!-- Recent Issues -->
             <div class="section-header">
-                <h2 class="section-title">Recent Issues</h2>
-                <a href="my-issues.html" class="btn btn-secondary" style="padding: 0.5rem 1.25rem; font-size: 0.85rem;">View All</a>
+                <h2 class="section-title">Your Recent Issues</h2>
+                <a href="my-issues.html" class="btn btn-secondary" style="padding: 0.5rem 1.25rem; font-size: 0.85rem;">View My Issues</a>
             </div>
             
             <div id="issues-list" class="issue-list">
-                <!-- Empty State (Shown by JS if no issues) -->
-                <div class="empty-state">
-                    <i class="fas fa-inbox"></i>
-                    <p>No issues found in your workspace yet.</p>
-                </div>
+                <!-- My Issues list -->
+            </div>
+
+            <!-- Public Feed -->
+            <div class="section-header" style="margin-top: 3rem;">
+                <h2 class="section-title">Community Feed (Public)</h2>
+            </div>
+            
+            <div id="public-issues-list" class="issue-list">
+                <!-- Public issues with voting -->
             </div>
         </main>
     </div>
 
     <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
+    <script>
+        // Overwrite loadIssues specifically for student dashboard to handle two lists
+        const loadStudentDashboard = async () => {
+            const myList = document.getElementById('issues-list');
+            const publicList = document.getElementById('public-issues-list');
+            if (!myList || !publicList) return;
+
+            try {
+                const res = await fetch(`${API_URL}/issues/student`, { 
+                    headers: { 'x-auth-token': token } 
+                });
+                const data = await res.json();
+                
+                const { myIssues = [], publicIssues = [] } = data;
+                
+                // Update stats
+                if (typeof updateStats === 'function') updateStats(myIssues);
+
+                // Render My Issues
+                myList.innerHTML = '';
+                if (myIssues.length === 0) {
+                    myList.innerHTML = '<div class="empty-state"><p>You haven\'t submitted any issues yet.</p></div>';
+                } else {
+                    myIssues.slice(0, 3).forEach(issue => {
+                        const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                        const div = document.createElement('div');
+                        div.className = 'issue-row';
+                        div.innerHTML = `
+                            <div class="issue-icon"><i class="fas fa-file-alt"></i></div>
+                            <div class="issue-content">
+                                <h4>${issue.title}</h4>
+                                <div class="issue-meta">
+                                    <span><i class="fas fa-tag"></i> ${issue.category}</span>
+                                    <span><i class="fas fa-eye${issue.visibility === 'private' ? '-slash' : ''}"></i> ${issue.visibility}</span>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 1rem;">
+                                <span class="badge badge-${statusClass}">${issue.status}</span>
+                                <button class="btn btn-danger" onclick="deleteIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: #fee2e2; color: #ef4444; border: none;"><i class="fas fa-trash-alt"></i></button>
+                            </div>
+                        `;
+                        myList.appendChild(div);
+                    });
+                }
+
+                // Render Public Feed
+                publicList.innerHTML = '';
+                if (publicIssues.length === 0) {
+                    publicList.innerHTML = '<div class="empty-state"><p>No public issues from others yet.</p></div>';
+                } else {
+                    publicIssues.slice(0, 5).forEach(issue => {
+                        const hasVoted = issue.upvotedBy && issue.upvotedBy.includes(user.id);
+                        const div = document.createElement('div');
+                        div.className = 'issue-row';
+                        div.innerHTML = `
+                            <div class="issue-icon" style="color: var(--primary-indigo);"><i class="fas fa-bullhorn"></i></div>
+                            <div class="issue-content">
+                                <h4>${issue.title}</h4>
+                                <div class="issue-meta">
+                                    <span><i class="fas fa-user-graduate"></i> ${issue.createdBy ? issue.createdBy.department : 'Dept'}</span>
+                                    <span><i class="fas fa-calendar"></i> ${new Date(issue.createdAt).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 1rem;">
+                                <div class="vote-container" style="display: flex; flex-direction: column; align-items: center; gap: 0.2rem;">
+                                    <button onclick="voteIssue('${issue._id}')" style="background: ${hasVoted ? 'var(--primary-indigo)' : 'transparent'}; color: ${hasVoted ? '#fff' : 'var(--text-secondary)'}; border: 1px solid var(--border-color); border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer;">
+                                        <i class="fas fa-caret-up"></i>
+                                    </button>
+                                    <span style="font-size: 0.8rem; font-weight: 700;">${issue.votes || 0}</span>
+                                </div>
+                            </div>
+                        `;
+                        publicList.appendChild(div);
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', loadStudentDashboard);
+    </script>
 </body>
 </html>

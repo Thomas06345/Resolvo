@@ -83,7 +83,10 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = issues.map(i => `
             <tr>
                 <td>${i.title}</td>
-                <td>${i.createdBy ? i.createdBy.name : 'Unknown'}</td>
+                <td>
+                    <div style="font-weight:600;">${i.createdBy ? i.createdBy.name : 'Unknown'}</div>
+                    <div style="font-size:0.75rem; color:var(--text-secondary);">${i.department || ''} ${i.section || ''}</div>
+                </td>
                 <td><span class="badge badge-${i.status.toLowerCase().replace(' ', '-')}">${i.status}</span></td>
                 <td>
                     <button class="btn btn-danger btn-sm" onclick="deleteIssue('${i._id}')">

@@ -33,8 +33,9 @@ exports.createIssue = async (req, res) => {
             imageUrl,
             createdBy: req.user.id,
             department: student.department,
-            class: student.class,
-            assignedTo: advisor ? advisor.id : null,
+            section: student.section,
+            batch: student.batch,
+            assignedTo: advisor ? advisor._id : null,
             escalationLevel: 1,
             visibility: visibility || 'public',
             history: [{ action: 'Created and auto-assigned', actor: req.user.id }]
@@ -51,43 +52,49 @@ exports.createIssue = async (req, res) => {
 exports.getIssues = async (req, res) => {
     try {
         let issues;
-        if (req.user.role === 'Student') {
+        const role = req.user.role.toLowerCase();
+
+        if (role === 'student') {
             const myIssues = await Issue.find({ createdBy: req.user.id })
                 .populate('assignedTo', 'name role')
                 .sort({ createdAt: -1 });
-            const publicIssues = await Issue.find({ visibility: 'public' })
-                .select('title category status votes createdAt')
-                .sort({ votes: -1, createdAt: -1 });
-            issues = [...myIssues, ...publicIssues];
-        } else if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
-            let query = {
-                $or: [
-                    { assignedTo: req.user.id },
-                    { department: req.user.department, escalationLevel: 1 }
-                ]
-            };
-            if (req.user.class) query.$or[1].class = req.user.class;
-
+            
+            const publicIssues = await Issue.find({ 
+                visibility: 'public',
+                createdBy: { $ne: req.user.id }
+            })
+            .populate('createdBy', 'department section batch') // Only show limited info for privacy
+            .sort({ votes: -1, createdAt: -1 });
+            
+            issues = { myIssues, publicIssues };
+        } else if (role === 'faculty' || role === 'faculty advisor') {
+            // Faculty sees issues assigned to them OR Level 1 issues in their class
             const studentIds = await User.find({ 
                 department: req.user.department, 
-                ...(req.user.class && { class: req.user.class }) 
+                section: req.user.section,
+                batch: req.user.batch
             }).distinct('_id');
-            query.$or.push({ createdBy: { $in: studentIds }, escalationLevel: 1 });
 
-            issues = await Issue.find(query).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
-        } else if (req.user.role === 'HoD') {
-            const studentIds = await User.find({ department: req.user.department }).distinct('_id');
             issues = await Issue.find({
                 $or: [
                     { assignedTo: req.user.id },
+                    { createdBy: { $in: studentIds } }
+                ]
+            }).populate('createdBy', 'department section batch').sort({ createdAt: -1 });
+        } else if (role === 'hod') {
+            // HoD sees all issues in their department
+            const studentIds = await User.find({ department: req.user.department }).distinct('_id');
+            issues = await Issue.find({
+                $or: [
                     { department: req.user.department },
                     { createdBy: { $in: studentIds } }
                 ]
-            }).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
-        } else if (req.user.role === 'Admin') {
-            issues = await Issue.find().populate('createdBy', 'username class batch'); // Removed 'name' for privacy
+            }).populate('createdBy', 'department section batch').sort({ createdAt: -1 });
+        } else if (role === 'admin') {
+            // Admin sees everything
+            issues = await Issue.find().populate('createdBy', 'name email department section batch').sort({ createdAt: -1 });
         } else {
-            issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'username class batch'); // Removed 'name' for privacy
+            issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'department section batch').sort({ createdAt: -1 });
         }
         res.json(issues);
     } catch (err) {
@@ -237,6 +244,35 @@ exports.updateStatus = async (req, res) => {
     }
 };
 
+exports.voteIssue = async (req, res) => {
+    try {
+        const issue = await Issue.findById(req.params.id);
+        if (!issue) return res.status(404).json({ msg: 'Issue not found' });
+
+        if (issue.visibility !== 'public') {
+            return res.status(400).json({ msg: 'Cannot vote on private issues' });
+        }
+
+        // Check if already upvoted
+        if (issue.upvotedBy.includes(req.user.id)) {
+            // Remove vote (toggle)
+            issue.upvotedBy = issue.upvotedBy.filter(id => id.toString() !== req.user.id);
+            issue.votes = Math.max(0, issue.votes - 1);
+            await issue.save();
+            return res.json({ msg: 'Vote removed', votes: issue.votes });
+        }
+
+        // Add vote
+        issue.upvotedBy.push(req.user.id);
+        issue.votes += 1;
+        await issue.save();
+        res.json({ msg: 'Voted successfully', votes: issue.votes });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server Error');
+    }
+};
+
 exports.escalateIssue = async (req, res) => {
     try {
         let issue = await Issue.findById(req.params.id);
@@ -244,10 +280,53 @@ exports.escalateIssue = async (req, res) => {
 
         // Authorization check for escalation
         let isAuthorized = false;
-        if (req.user.role === 'Admin') {
+        let nextEscalationLevel = issue.escalationLevel + 1;
+        let nextRole = '';
+
+        if (req.user.role === 'admin') {
             isAuthorized = true;
-        } else if (req.user.role === 'HoD' && issue.department === req.user.department) {
-            // HoD can escalate (forward to Admin) if it's level 2
+        } else if (req.user.role === 'hod' && issue.department === req.user.department) {
+            // HoD can escalate to Admin (Level 3)
+            if (issue.escalationLevel === 2) {
+                isAuthorized = true;
+                nextRole = 'Admin';
+            }
+        } else if (['faculty', 'faculty advisor'].includes(req.user.role.toLowerCase())) {
+            // Faculty can escalate to HoD (Level 2)
+            if (issue.escalationLevel === 1) {
+                isAuthorized = true;
+                nextRole = 'HoD';
+            }
+        }
+
+        if (!isAuthorized) {
+            return res.status(401).json({ msg: 'Not authorized to escalate this issue further' });
+        }
+
+        if (nextEscalationLevel > 3) {
+            return res.status(400).json({ msg: 'Issue is already at maximum escalation level' });
+        }
+
+        // Assign to next authority if possible
+        if (nextRole === 'HoD') {
+            const hod = await User.findOne({ role: 'hod', department: issue.department });
+            if (hod) issue.assignedTo = hod._id;
+        } else if (nextRole === 'Admin') {
+            const admin = await User.findOne({ role: 'admin' });
+            if (admin) issue.assignedTo = admin._id;
+        }
+
+        issue.status = 'Forwarded';
+        issue.escalationLevel = nextEscalationLevel;
+        issue.history.push({ action: `Forwarded to ${nextRole || 'next level'}`, actor: req.user.id });
+
+        await issue.save();
+        res.json(issue);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server Error');
+    }
+};
             if (issue.escalationLevel === 2 || (issue.assignedTo && issue.assignedTo.toString() === req.user.id)) isAuthorized = true;
         } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
                    (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (issue.department === req.user.department && issue.class === req.user.class))) {

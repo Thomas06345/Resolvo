@@ -37,23 +37,6 @@ router.put('/status/:id', auth, issueController.updateStatus);
 router.delete('/:id', auth, issueController.deleteIssue);
 
 // Upvote an Issue
-router.post('/vote/:id', auth, async (req, res) => {
-    try {
-        const Issue = require('../models/Issue');
-        const issue = await Issue.findById(req.params.id);
-        if (!issue) return res.status(404).json({ msg: 'Issue not found' });
-
-        if (issue.upvotedBy.includes(req.user.id)) {
-            return res.status(400).json({ msg: 'You have already upvoted this issue' });
-        }
-
-        issue.upvotedBy.push(req.user.id);
-        issue.votes += 1;
-        await issue.save();
-        res.json({ votes: issue.votes });
-    } catch (err) {
-        res.status(500).send('Server Error');
-    }
-});
+router.post('/vote/:id', auth, issueController.voteIssue);
 
 module.exports = router;

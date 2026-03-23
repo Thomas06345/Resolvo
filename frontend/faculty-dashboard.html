@@ -129,7 +129,10 @@
         const loadFacultyIssues = async () => {
             const user = JSON.parse(localStorage.getItem('user'));
             const token = localStorage.getItem('token');
-            if (!user || !['Faculty', 'Faculty Advisor'].includes(user.role)) return;
+            if (!user) return;
+            
+            const role = user.role.toLowerCase();
+            if (role !== 'faculty' && role !== 'faculty advisor') return;
 
             try {
                 const res = await fetch(`${window.API_BASE}/issues/faculty`, { headers: { 'x-auth-token': token } });
