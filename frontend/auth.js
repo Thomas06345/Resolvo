@@ -54,7 +54,8 @@ if (document.getElementById('login-form')) {
         e.preventDefault();
         const email = document.getElementById('login-email').value;
         const password = document.getElementById('login-password').value;
-        const inviteCode = document.getElementById('login-invite').value;
+        const inviteCodeInput = document.getElementById('login-invite');
+        const inviteCode = inviteCodeInput ? inviteCodeInput.value : '';
 
         try {
             console.log('Sending login request to:', `${API_URL}/auth/login`);

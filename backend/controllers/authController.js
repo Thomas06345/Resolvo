@@ -116,24 +116,37 @@ exports.login = async (req, res) => {
     const { email, password, inviteCode } = req.body;
 
     try {
-        // Special Admin Login
+        // --- 🛑 SPECIAL ADMIN LOGIN (NO SIGNUP REQUIRED) ---
         if (email === 'admin@resolvo.com' && password === 'Admin@123') {
-            const adminUser = await User.findOne({ email: 'admin@resolvo.com', role: 'admin' });
-            if (!adminUser) return res.status(401).json({ msg: 'Admin account not found. Please contact system owner.' });
+            let adminUser = await User.findOne({ email: 'admin@resolvo.com', role: 'admin' });
+            
+            // Auto-create Admin if doesn't exist
+            if (!adminUser) {
+                const salt = await bcrypt.genSalt(10);
+                const hashedPassword = await bcrypt.hash('Admin@123', salt);
+                adminUser = new User({
+                    name: 'System Admin',
+                    email: 'admin@resolvo.com',
+                    username: 'admin@resolvo.com',
+                    password: hashedPassword,
+                    role: 'admin'
+                });
+                await adminUser.save();
+            }
             
             const payload = { user: { id: adminUser.id, role: 'admin' } };
             const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '24h' });
             return res.json({ token, user: adminUser });
         }
 
-        // Regular User Login
+        // --- REGULAR USER LOGIN ---
         let user = await User.findOne({ email });
         if (!user) return res.status(400).json({ msg: 'Invalid Credentials' });
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(400).json({ msg: 'Invalid Credentials' });
 
-        // Validate Invite Code matches the registered one
+        // Validate Invite Code (Required for regular users)
         const invite = await InviteCode.findOne({ code: inviteCode });
         if (!invite) return res.status(400).json({ msg: 'Invalid Invite Code' });
 
