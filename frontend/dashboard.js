@@ -105,6 +105,9 @@ const initSidebar = () => {
     const sidebar = document.querySelector('.sidebar');
     const sidebarMenu = document.querySelector('.sidebar-menu');
 
+    // Do NOT overwrite sidebar for admin-dashboard.html as it uses a specialized SPA sidebar
+    if (currentPage === 'admin-dashboard.html') return;
+
     if (toggle && sidebar) {
         toggle.addEventListener('click', () => {
             sidebar.classList.toggle('open');
@@ -124,14 +127,13 @@ const initSidebar = () => {
     // Dynamic Sidebar Items based on Role
     if (sidebarMenu && user) {
         const role = user.role.toLowerCase();
-        let menuHtml = `
-            <a href="dashboard.html" class="menu-item ${currentPage.includes('dashboard') ? 'active' : ''}">
-                <i class="fas fa-th-large"></i><span>Dashboard</span>
-            </a>
-        `;
+        let menuHtml = '';
 
         if (role === 'student') {
-            menuHtml += `
+            menuHtml = `
+                <a href="student-dashboard.html" class="menu-item ${currentPage === 'student-dashboard.html' ? 'active' : ''}">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
                 <a href="submit-issue.html" class="menu-item ${currentPage === 'submit-issue.html' ? 'active' : ''}">
                     <i class="fas fa-plus-circle"></i><span>Submit Issue</span>
                 </a>
@@ -140,19 +142,25 @@ const initSidebar = () => {
                 </a>
             `;
         } else if (role === 'faculty' || role === 'faculty advisor') {
-            menuHtml += `
+            menuHtml = `
+                <a href="faculty-dashboard.html" class="menu-item ${currentPage === 'faculty-dashboard.html' ? 'active' : ''}">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
                 <a href="assigned-issues.html" class="menu-item ${currentPage === 'assigned-issues.html' ? 'active' : ''}">
                     <i class="fas fa-tasks"></i><span>Assigned Issues</span>
                 </a>
             `;
         } else if (role === 'hod') {
-            menuHtml += `
+            menuHtml = `
+                <a href="hod-dashboard.html" class="menu-item ${currentPage === 'hod-dashboard.html' ? 'active' : ''}">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
                 <a href="department-issues.html" class="menu-item ${currentPage === 'department-issues.html' ? 'active' : ''}">
                     <i class="fas fa-building"></i><span>Department Issues</span>
                 </a>
             `;
         } else if (role === 'admin') {
-            menuHtml += `
+            menuHtml = `
                 <a href="admin-dashboard.html" class="menu-item ${currentPage === 'admin-dashboard.html' ? 'active' : ''}">
                     <i class="fas fa-shield-alt"></i><span>Admin Panel</span>
                 </a>
@@ -167,7 +175,7 @@ const initSidebar = () => {
         sidebarMenu.innerHTML = menuHtml;
     }
 
-    // Handle dashboard.html dynamic redirection
+    // Handle generic dashboard.html links redirecting to role-specific dashboard
     const dashboardLinks = document.querySelectorAll('a[href="dashboard.html"]');
     dashboardLinks.forEach(link => {
         link.addEventListener('click', (e) => {
@@ -178,7 +186,7 @@ const initSidebar = () => {
 };
 
 const populateUserInfo = () => {
-    if (!user) return;
+    if (!user || currentPage === 'admin-dashboard.html') return;
     
     // Selectors
     const nameDisplay = document.getElementById('user-name-display');

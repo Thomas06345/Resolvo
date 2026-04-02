@@ -32,7 +32,7 @@
                 <a href="#invites" class="menu-item" data-section="invites">
                     <i class="fas fa-key"></i><span>Invite Codes</span>
                 </a>
-                <a href="profile.html" class="menu-item">
+                <a href="#profile" class="menu-item" data-section="profile">
                     <i class="fas fa-user-circle"></i><span>Profile</span>
                 </a>
             </nav>
@@ -80,10 +80,17 @@
                     </div>
                     <div class="stat-card">
                         <div class="stat-header">
-                            <span class="stat-label">Active Invites</span>
-                            <div class="stat-icon-box pending"><i class="fas fa-key"></i></div>
+                            <span class="stat-label">Pending Issues</span>
+                            <div class="stat-icon-box pending"><i class="fas fa-clock"></i></div>
                         </div>
-                        <div class="stat-value" id="admin-stat-invites">0</div>
+                        <div class="stat-value" id="admin-stat-pending">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Resolved Issues</span>
+                            <div class="stat-icon-box resolved"><i class="fas fa-check-circle"></i></div>
+                        </div>
+                        <div class="stat-value" id="admin-stat-resolved">0</div>
                     </div>
                 </div>
             </section>
@@ -98,10 +105,12 @@
                         <thead>
                             <tr>
                                 <th>Name</th>
-                                <th>Email</th>
                                 <th>Role</th>
-                                <th>Dept/Class</th>
-                                <th>Action</th>
+                                <th>Department</th>
+                                <th>Section</th>
+                                <th>Batch</th>
+                                <th>Invite Code</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="users-table-body"></tbody>
@@ -113,15 +122,35 @@
             <section id="issues-section" class="admin-section hidden">
                 <div class="section-header">
                     <h2 class="section-title">Issue Management</h2>
+                    <div class="filter-bar">
+                        <select id="filter-dept" class="form-control-sm">
+                            <option value="">All Departments</option>
+                            <option value="CSE">CSE</option>
+                            <option value="ECE">ECE</option>
+                            <option value="EEE">EEE</option>
+                            <option value="ME">ME</option>
+                            <option value="CE">CE</option>
+                        </select>
+                        <select id="filter-status" class="form-control-sm">
+                            <option value="">All Statuses</option>
+                            <option value="Pending">Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Resolved">Resolved</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="table-container">
                     <table class="data-table">
                         <thead>
                             <tr>
                                 <th>Title</th>
-                                <th>Reporter</th>
+                                <th>Submitted By</th>
+                                <th>Category</th>
+                                <th>Department</th>
+                                <th>Section</th>
+                                <th>Batch</th>
                                 <th>Status</th>
-                                <th>Action</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="issues-table-body"></tbody>
@@ -152,7 +181,76 @@
                     </table>
                 </div>
             </section>
+
+            <!-- Profile Section -->
+            <section id="profile-section" class="admin-section hidden">
+                <div class="section-header">
+                    <h2 class="section-title">Admin Profile</h2>
+                </div>
+                <div class="profile-card">
+                    <div class="profile-header">
+                        <div class="profile-avatar large" id="profile-avatar-large">A</div>
+                        <div class="profile-info">
+                            <h3 id="profile-name">System Admin</h3>
+                            <p id="profile-email">admin@resolvo.com</p>
+                            <span class="badge badge-admin">System Administrator</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="edit-user-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Edit User Details</h3>
+                <button class="close-modal" onclick="hideEditUserModal()">&times;</button>
+            </div>
+            <form id="edit-user-form">
+                <input type="hidden" id="edit-user-id">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="edit-user-name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    <input type="text" id="edit-user-dept" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Section</label>
+                    <input type="text" id="edit-user-section" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Batch</label>
+                    <input type="text" id="edit-user-batch" class="form-control">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Update User</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Update Issue Status Modal -->
+    <div id="issue-status-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Update Issue Status</h3>
+                <button class="close-modal" onclick="hideIssueStatusModal()">&times;</button>
+            </div>
+            <form id="issue-status-form">
+                <input type="hidden" id="update-issue-id">
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="update-issue-status" class="form-control" required>
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Update Status</button>
+            </form>
+        </div>
     </div>
 
     <!-- Invite Modal -->

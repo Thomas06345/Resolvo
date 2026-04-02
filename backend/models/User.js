@@ -33,6 +33,9 @@ const UserSchema = new mongoose.Schema({
     batch: {
         type: String,
     },
+    inviteCode: {
+        type: String,
+    },
     structuredId: {
         type: String,
     }

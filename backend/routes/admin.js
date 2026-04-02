@@ -11,6 +11,9 @@ const adminOnly = (req, res, next) => {
     next();
 };
 
+// --- Dashboard Stats ---
+router.get('/stats', auth, adminOnly, adminController.getDashboardStats);
+
 // --- User Management ---
 router.get('/users', auth, adminOnly, adminController.getUsers);
 router.put('/users/:id', auth, adminOnly, adminController.updateUser);
@@ -18,6 +21,7 @@ router.delete('/users/:id', auth, adminOnly, adminController.deleteUser);
 
 // --- Issue Management ---
 router.get('/issues', auth, adminOnly, adminController.getAllIssues);
+router.put('/issues/:id/status', auth, adminOnly, adminController.updateIssueStatus);
 router.delete('/issues/:id', auth, adminOnly, adminController.deleteIssue);
 
 // --- Invite Code Management ---

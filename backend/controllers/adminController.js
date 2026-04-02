@@ -3,6 +3,25 @@ const Issue = require('../models/Issue');
 const InviteCode = require('../models/InviteCode');
 const crypto = require('crypto');
 
+// --- Dashboard Stats ---
+exports.getDashboardStats = async (req, res) => {
+    try {
+        const totalUsers = await User.countDocuments();
+        const totalIssues = await Issue.countDocuments();
+        const pendingIssues = await Issue.countDocuments({ status: 'Pending' });
+        const resolvedIssues = await Issue.countDocuments({ status: 'Resolved' });
+
+        res.json({
+            totalUsers,
+            totalIssues,
+            pendingIssues,
+            resolvedIssues
+        });
+    } catch (err) {
+        res.status(500).json({ msg: 'Server Error' });
+    }
+};
+
 // --- User Management ---
 exports.getUsers = async (req, res) => {
     try {
@@ -16,12 +35,27 @@ exports.getUsers = async (req, res) => {
 exports.deleteUser = async (req, res) => {
     try {
         const userToDelete = await User.findById(req.params.id);
-        if (userToDelete && userToDelete.role === 'admin') {
+        if (!userToDelete) return res.status(404).json({ msg: 'User not found' });
+        
+        if (userToDelete.role === 'admin') {
             return res.status(403).json({ msg: 'Cannot delete the admin account' });
         }
+
+        // Handle orphaned issues: Mark as anonymous but preserve class metadata
+        await Issue.updateMany(
+            { createdBy: req.params.id },
+            { 
+                $set: { 
+                    createdBy: null,
+                    // metadata (department, section, batch) is already on the issue object
+                } 
+            }
+        );
+
         await User.findByIdAndDelete(req.params.id);
-        res.json({ msg: 'User deleted' });
+        res.json({ msg: 'User deleted and associated issues marked as anonymous' });
     } catch (err) {
+        console.error(err.message);
         res.status(500).json({ msg: 'Server Error' });
     }
 };
@@ -29,7 +63,10 @@ exports.deleteUser = async (req, res) => {
 // --- Issue Management ---
 exports.getAllIssues = async (req, res) => {
     try {
-        const issues = await Issue.find().populate('createdBy', 'name email').sort({ createdAt: -1 });
+        // Strict Privacy: Removed 'name' and 'email' from populate
+        const issues = await Issue.find()
+            .populate('createdBy', 'role department section batch') 
+            .sort({ createdAt: -1 });
         res.json(issues);
     } catch (err) {
         res.status(500).json({ msg: 'Server Error' });
@@ -40,6 +77,20 @@ exports.deleteIssue = async (req, res) => {
     try {
         await Issue.findByIdAndDelete(req.params.id);
         res.json({ msg: 'Issue deleted' });
+    } catch (err) {
+        res.status(500).json({ msg: 'Server Error' });
+    }
+};
+
+exports.updateIssueStatus = async (req, res) => {
+    const { status } = req.body;
+    try {
+        let issue = await Issue.findById(req.params.id);
+        if (!issue) return res.status(404).json({ msg: 'Issue not found' });
+
+        issue.status = status;
+        await issue.save();
+        res.json(issue);
     } catch (err) {
         res.status(500).json({ msg: 'Server Error' });
     }
