@@ -149,16 +149,22 @@ exports.getStudentIssues = async (req, res) => {
 
 exports.getFacultyIssues = async (req, res) => {
     try {
-        // Faculty sees Level 1 issues in their specific department and section
-        const issues = await Issue.find({
+        // Same scope as getIssues for faculty: students in this class (dept/section/batch) or explicitly assigned to this faculty
+        const studentIds = await User.find({
             department: req.user.department,
             section: req.user.section,
-            escalationLevel: 1
-        })
-        .populate('createdBy', 'role department section batch')
-        .sort({ createdAt: -1 });
+            batch: req.user.batch
+        }).distinct('_id');
 
-        // Calculate stats for Faculty
+        const issues = await Issue.find({
+            $or: [
+                { assignedTo: req.user.id },
+                { createdBy: { $in: studentIds } }
+            ]
+        })
+            .populate('createdBy', 'role department section batch')
+            .sort({ createdAt: -1 });
+
         const stats = {
             total: issues.length,
             pending: issues.filter(i => i.status === 'Pending').length,
@@ -175,10 +181,10 @@ exports.getFacultyIssues = async (req, res) => {
 
 exports.getHodIssues = async (req, res) => {
     try {
-        // HoD sees Level 2 issues in their department
+        // HoD sees issues at level 2+ in their department (with HoD, or forwarded to admin at level 3+)
         const issues = await Issue.find({
             department: req.user.department,
-            escalationLevel: 2
+            escalationLevel: { $gte: 2 }
         })
         .populate('createdBy', 'role department section batch')
         .sort({ createdAt: -1 });
@@ -236,22 +242,27 @@ exports.updateStatus = async (req, res) => {
         let issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 
-        // Authorization logic
+        // Authorization logic (JWT stores roles lowercase: faculty, hod, admin, student)
+        const role = (req.user.role || '').toLowerCase();
         let isAuthorized = false;
-        if (req.user.role === 'Admin') {
+        if (role === 'admin') {
             isAuthorized = true;
-        } else if (req.user.role === 'HoD' && issue.department === req.user.department) {
-            // HoD can resolve at level 2 (with HoD). At level 3+ the issue is with Admin — HoD cannot resolve.
+        } else if (role === 'hod' && issue.department === req.user.department) {
             if (issue.escalationLevel >= 3) {
                 isAuthorized = false;
             } else if (issue.escalationLevel >= 2 || (issue.assignedTo && issue.assignedTo.toString() === req.user.id)) {
                 isAuthorized = true;
             }
-        } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
-                   (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (issue.department === req.user.department && issue.class === req.user.class))) {
-            // Faculty can resolve if it's level 1
-            if (issue.escalationLevel === 1) isAuthorized = true;
-        } else if (req.user.role === 'Student' && issue.createdBy.toString() === req.user.id) {
+        } else if (role === 'faculty' || role === 'faculty advisor') {
+            if (issue.escalationLevel === 1) {
+                const assignedMatch = issue.assignedTo && issue.assignedTo.toString() === req.user.id;
+                const classMatch =
+                    issue.department === req.user.department &&
+                    issue.section === req.user.section &&
+                    issue.batch === req.user.batch;
+                isAuthorized = assignedMatch || classMatch;
+            }
+        } else if (role === 'student' && issue.createdBy.toString() === req.user.id) {
             isAuthorized = true;
         }
 
@@ -324,20 +335,20 @@ exports.escalateIssue = async (req, res) => {
         if (role === 'admin') {
             isAuthorized = true;
             nextRole = 'Admin';
-            newStatus = 'Escalated to Admin';
+            newStatus = 'Escalated';
         } else if (role === 'hod' && issue.department === req.user.department) {
             // HoD can only escalate from Level 2 to Level 3 (Admin)
             if (issue.escalationLevel === 2) {
                 isAuthorized = true;
                 nextRole = 'Admin';
-                newStatus = 'Escalated to Admin';
+                newStatus = 'Escalated';
             }
         } else if (['faculty', 'faculty advisor'].includes(role)) {
             // Faculty can only escalate from Level 1 to Level 2 (HoD)
             if (issue.escalationLevel === 1) {
                 isAuthorized = true;
                 nextRole = 'HoD';
-                newStatus = 'Escalated to HOD';
+                newStatus = 'Escalated';
             }
         }
 
