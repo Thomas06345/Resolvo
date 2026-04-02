@@ -149,32 +149,24 @@ exports.getStudentIssues = async (req, res) => {
 
 exports.getFacultyIssues = async (req, res) => {
     try {
-        let query = {
-            $or: [
-                { assignedTo: req.user.id },
-                { department: req.user.department, escalationLevel: 1 }
-            ]
+        // Faculty sees Level 1 issues in their specific department and section
+        const issues = await Issue.find({
+            department: req.user.department,
+            section: req.user.section,
+            escalationLevel: 1
+        })
+        .populate('createdBy', 'role department section batch')
+        .sort({ createdAt: -1 });
+
+        // Calculate stats for Faculty
+        const stats = {
+            total: issues.length,
+            pending: issues.filter(i => i.status === 'Pending').length,
+            inProgress: issues.filter(i => i.status === 'In Progress').length,
+            resolved: issues.filter(i => i.status === 'Resolved').length
         };
 
-        // If they have a specific class, filter to that as well
-        if (req.user.class) {
-            query.$or[1].class = req.user.class;
-        }
-
-        // Also show issues by students in the same class/department
-        let studentQuery = { department: req.user.department };
-        if (req.user.class) {
-            studentQuery.class = req.user.class;
-        }
-
-        const studentIds = await User.find(studentQuery).distinct('_id');
-        // Include escalated issues (level 2+) so faculty still see class issues after forwarding to HoD
-        query.$or.push({ createdBy: { $in: studentIds } });
-
-        const issues = await Issue.find(query)
-            .populate('createdBy', 'role department section batch') // Privacy: removed 'username'
-            .sort({ createdAt: -1 });
-        res.json(issues);
+        res.json({ issues, stats });
     } catch (err) {
         console.error('getFacultyIssues error:', err.message);
         res.status(500).send('Server Error');
@@ -183,19 +175,15 @@ exports.getFacultyIssues = async (req, res) => {
 
 exports.getHodIssues = async (req, res) => {
     try {
-        // HoD sees all issues in their department
-        const studentIds = await User.find({ department: req.user.department }).distinct('_id');
+        // HoD sees Level 2 issues in their department
         const issues = await Issue.find({
-            $or: [
-                { assignedTo: req.user.id },
-                { department: req.user.department },
-                { createdBy: { $in: studentIds } }
-            ]
+            department: req.user.department,
+            escalationLevel: 2
         })
-        .populate('createdBy', 'role department section batch') // Privacy: Removed 'username'
+        .populate('createdBy', 'role department section batch')
         .sort({ createdAt: -1 });
 
-        // Calculate summary stats
+        // Calculate summary stats for HoD
         const stats = {
             total: issues.length,
             pending: issues.filter(i => i.status === 'Pending').length,
