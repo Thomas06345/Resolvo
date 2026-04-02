@@ -6,6 +6,14 @@ exports.createIssue = async (req, res) => {
     const { title, description, category, visibility } = req.body;
     const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
+    // Validation
+    if (!title || title.trim().length < 10) {
+        return res.status(400).json({ msg: 'Issue title must be at least 10 characters long and meaningful' });
+    }
+    if (!description || description.trim().length < 20) {
+        return res.status(400).json({ msg: 'Please provide a detailed description (at least 20 characters)' });
+    }
+
     try {
         const student = await User.findById(req.user.id);
         if (!student) return res.status(404).json({ msg: 'User not found' });
@@ -27,8 +35,8 @@ exports.createIssue = async (req, res) => {
         }
 
         const newIssue = new Issue({
-            title,
-            description,
+            title: title.trim(),
+            description: description.trim(),
             category,
             imageUrl,
             createdBy: req.user.id,
@@ -59,14 +67,23 @@ exports.getIssues = async (req, res) => {
                 .populate('assignedTo', 'name role')
                 .sort({ createdAt: -1 });
             
+            // Calculate stats for the student
+            const stats = {
+                total: myIssues.length,
+                pending: myIssues.filter(i => i.status === 'Pending').length,
+                inProgress: myIssues.filter(i => i.status === 'In Progress').length,
+                resolved: myIssues.filter(i => i.status === 'Resolved').length
+            };
+
             const publicIssues = await Issue.find({ 
                 visibility: 'public',
-                createdBy: { $ne: req.user.id }
+                createdBy: { $ne: req.user.id },
+                title: { $regex: /^.{10,}$/ }
             })
             .populate('createdBy', 'department section batch') // Only show limited info for privacy
             .sort({ votes: -1, createdAt: -1 });
             
-            issues = { myIssues, publicIssues };
+            issues = { myIssues, publicIssues, stats };
         } else if (role === 'faculty' || role === 'faculty advisor') {
             // Faculty sees issues assigned to them OR Level 1 issues in their class
             const studentIds = await User.find({ 
@@ -109,14 +126,22 @@ exports.getStudentIssues = async (req, res) => {
             .populate('assignedTo', 'name role')
             .sort({ createdAt: -1 });
 
+        const stats = {
+            total: myIssues.length,
+            pending: myIssues.filter(i => i.status === 'Pending').length,
+            inProgress: myIssues.filter(i => i.status === 'In Progress').length,
+            resolved: myIssues.filter(i => i.status === 'Resolved').length
+        };
+
         const publicIssues = await Issue.find({ 
             visibility: 'public', 
-            createdBy: { $ne: req.user.id } 
+            createdBy: { $ne: req.user.id },
+            title: { $regex: /^.{10,}$/ }
         })
-        .select('title category status votes createdAt')
+        .populate('createdBy', 'department section batch')
         .sort({ votes: -1, createdAt: -1 });
 
-        res.json({ myIssues, publicIssues });
+        res.json({ myIssues, publicIssues, stats });
     } catch (err) {
         res.status(500).send('Server Error');
     }
@@ -191,12 +216,15 @@ exports.deleteIssue = async (req, res) => {
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 
         // Only the creator or an Admin can delete
-        if (issue.createdBy.toString() !== req.user.id && req.user.role !== 'Admin') {
+        const isAdmin = req.user.role.toLowerCase() === 'admin';
+        const isOwner = issue.createdBy && issue.createdBy.toString() === req.user.id;
+
+        if (!isOwner && !isAdmin) {
             return res.status(401).json({ msg: 'Not authorized to delete this issue' });
         }
 
         await Issue.findByIdAndDelete(req.params.id);
-         res.json({ msg: 'Issue removed' });
+        res.json({ msg: 'Issue permanently removed' });
     } catch (err) {
         console.error('deleteIssue error:', err.message);
         res.status(500).send('Server Error');

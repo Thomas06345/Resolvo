@@ -123,57 +123,6 @@ if (window.location.pathname.endsWith('dashboard.html')) {
         }
     };
 
-    loadIssues();
-
-    // Submit issue
-    if (document.getElementById('issue-form')) {
-        document.getElementById('issue-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const title = document.getElementById('issue-title').value;
-            const description = document.getElementById('issue-desc').value;
-
-            try {
-                await fetch(`${API_URL}/issues`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-auth-token': token
-                    },
-                    body: JSON.stringify({ title, description })
-                });
-                alert('Issue submitted!');
-                loadIssues();
-            } catch (err) {
-                console.error(err);
-            }
-        });
-    }
-
-    // Global functions for buttons
-    window.resolveIssue = async (id) => {
-        try {
-            await fetch(`${API_URL}/issues/resolve/${id}`, {
-                method: 'PUT',
-                headers: { 'x-auth-token': token }
-            });
-            loadIssues();
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
-    window.escalateIssue = async (id) => {
-        try {
-            await fetch(`${API_URL}/issues/escalate/${id}`, {
-                method: 'PUT',
-                headers: { 'x-auth-token': token }
-            });
-            loadIssues();
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
     document.getElementById('logout-btn').addEventListener('click', () => {
         localStorage.clear();
         window.location.href = 'index.html';

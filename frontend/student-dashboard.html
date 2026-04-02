@@ -137,17 +137,20 @@
                 });
                 const data = await res.json();
                 
-                const { myIssues = [], publicIssues = [] } = data;
+                const { myIssues = [], publicIssues = [], stats = {} } = data;
                 
                 // Update stats
-                if (typeof updateStats === 'function') updateStats(myIssues);
+                document.getElementById('stat-total').textContent = stats.total || 0;
+                document.getElementById('stat-pending').textContent = stats.pending || 0;
+                document.getElementById('stat-in-progress').textContent = stats.inProgress || 0;
+                document.getElementById('stat-resolved').textContent = stats.resolved || 0;
 
-                // Render My Issues
+                // Render My Issues (Latest 3-5)
                 myList.innerHTML = '';
                 if (myIssues.length === 0) {
                     myList.innerHTML = '<div class="empty-state"><p>You haven\'t submitted any issues yet.</p></div>';
                 } else {
-                    myIssues.slice(0, 3).forEach(issue => {
+                    myIssues.slice(0, 5).forEach(issue => {
                         const statusClass = issue.status.toLowerCase().replace(' ', '-');
                         const div = document.createElement('div');
                         div.className = 'issue-row';
@@ -157,25 +160,28 @@
                                 <h4>${issue.title}</h4>
                                 <div class="issue-meta">
                                     <span><i class="fas fa-tag"></i> ${issue.category}</span>
-                                    <span><i class="fas fa-eye${issue.visibility === 'private' ? '-slash' : ''}"></i> ${issue.visibility}</span>
+                                    <span><i class="fas fa-clock"></i> ${new Date(issue.createdAt).toLocaleDateString()}</span>
                                 </div>
                             </div>
                             <div style="display: flex; align-items: center; gap: 1rem;">
                                 <span class="badge badge-${statusClass}">${issue.status}</span>
-                                <button class="btn btn-danger" onclick="deleteIssue('${issue._id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: #fee2e2; color: #ef4444; border: none;"><i class="fas fa-trash-alt"></i></button>
+                                <button class="btn btn-danger btn-sm" onclick="confirmDeleteIssue('${issue._id}')" style="background: #fee2e2; color: #ef4444; border: none;"><i class="fas fa-trash-alt"></i></button>
                             </div>
                         `;
                         myList.appendChild(div);
                     });
                 }
 
-                // Render Public Feed
+                // Render Community Feed (Privacy Safe)
                 publicList.innerHTML = '';
                 if (publicIssues.length === 0) {
                     publicList.innerHTML = '<div class="empty-state"><p>No public issues from others yet.</p></div>';
                 } else {
                     publicIssues.slice(0, 5).forEach(issue => {
                         const hasVoted = issue.upvotedBy && issue.upvotedBy.includes(user.id);
+                        const creator = issue.createdBy || {};
+                        const classId = `${creator.department || 'Dept'}-${creator.section || 'Sec'}-${creator.batch || 'Batch'}`;
+                        
                         const div = document.createElement('div');
                         div.className = 'issue-row';
                         div.innerHTML = `
@@ -183,7 +189,7 @@
                             <div class="issue-content">
                                 <h4>${issue.title}</h4>
                                 <div class="issue-meta">
-                                    <span><i class="fas fa-user-graduate"></i> ${issue.createdBy ? issue.createdBy.department : 'Dept'}</span>
+                                    <span title="Anonymous Student from Class"><i class="fas fa-user-shield"></i> ${classId}</span>
                                     <span><i class="fas fa-calendar"></i> ${new Date(issue.createdAt).toLocaleDateString()}</span>
                                 </div>
                             </div>
@@ -199,6 +205,41 @@
                         publicList.appendChild(div);
                     });
                 }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.confirmDeleteIssue = (id) => {
+            if (confirm('Are you sure you want to permanently delete this issue?')) {
+                deleteIssue(id);
+            }
+        };
+
+        const deleteIssue = async (id) => {
+            try {
+                const res = await fetch(`${API_URL}/issues/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'x-auth-token': token }
+                });
+                if (res.ok) {
+                    loadStudentDashboard();
+                } else {
+                    const err = await res.json();
+                    alert(err.msg || 'Failed to delete issue');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        const voteIssue = async (id) => {
+            try {
+                const res = await fetch(`${API_URL}/issues/vote/${id}`, {
+                    method: 'POST',
+                    headers: { 'x-auth-token': token }
+                });
+                if (res.ok) loadStudentDashboard();
             } catch (err) {
                 console.error(err);
             }

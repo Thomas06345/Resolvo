@@ -128,11 +128,10 @@
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 1rem;">
                                     <span class="badge badge-${statusClass}">${issue.status}</span>
-                                    <button class="btn btn-danger" style="padding: 0.3rem 0.8rem; font-size: 0.8rem; background: #fee2e2; color: #ef4444; border: 1px solid #fecaca;" onclick="deleteIssue('${issue._id}')">
+                                    <button class="btn btn-danger btn-sm" onclick="confirmDeleteIssue('${issue._id}')" style="background: #fee2e2; color: #ef4444; border: none;">
                                         <i class="fas fa-trash-alt"></i>
                                     </button>
                                 </div>
-                                <div class="issue-time">${issue.votes || 0} Upvotes</div>
                             `;
                             myList.appendChild(div);
                         });
@@ -145,6 +144,10 @@
                         publicList.innerHTML = '';
                         publicIssues.forEach(issue => {
                             const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                            const creator = issue.createdBy || {};
+                            const classLabel = `${creator.department || 'Dept'}-${creator.section || 'Sec'}-${creator.batch || 'Batch'}`;
+                            const hasVoted = issue.upvotedBy && issue.upvotedBy.includes(user.id);
+
                             const div = document.createElement('div');
                             div.className = 'issue-row';
                             div.innerHTML = `
@@ -152,15 +155,19 @@
                                 <div class="issue-content">
                                     <h4>${issue.title}</h4>
                                     <div class="issue-meta">
+                                        <span><i class="fas fa-user-shield"></i> ${classLabel}</span>
                                         <span><i class="fas fa-tag"></i> ${issue.category}</span>
                                         <span><i class="fas fa-calendar"></i> ${new Date(issue.createdAt).toLocaleDateString()}</span>
                                     </div>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 1rem;">
                                     <span class="badge badge-${statusClass}">${issue.status}</span>
-                                    <button class="btn btn-secondary" style="padding: 0.3rem 0.8rem; font-size: 0.8rem;" onclick="upvoteIssue('${issue._id}')">
-                                        <i class="fas fa-arrow-up"></i> ${issue.votes || 0}
-                                    </button>
+                                    <div class="vote-container" style="display: flex; flex-direction: column; align-items: center; gap: 0.2rem;">
+                                        <button onclick="upvoteIssue('${issue._id}')" style="background: ${hasVoted ? 'var(--primary-indigo)' : 'transparent'}; color: ${hasVoted ? '#fff' : 'var(--text-secondary)'}; border: 1px solid var(--border-color); border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer;">
+                                            <i class="fas fa-caret-up"></i>
+                                        </button>
+                                        <span style="font-size: 0.8rem; font-weight: 700;">${issue.votes || 0}</span>
+                                    </div>
                                 </div>
                             `;
                             publicList.appendChild(div);
@@ -173,15 +180,24 @@
                 }
             };
 
-            window.upvoteIssue = async (id) => {
+            window.confirmDeleteIssue = (id) => {
+                if (confirm('Permanently delete this issue?')) {
+                    deleteIssue(id);
+                }
+            };
+
+            const deleteIssue = async (id) => {
                 try {
-                    const res = await fetch(`${window.API_BASE}/issues/vote/${id}`, {
-                        method: 'POST',
+                    const res = await fetch(`${window.API_BASE}/issues/${id}`, {
+                        method: 'DELETE',
                         headers: { 'x-auth-token': token }
                     });
                     if (res.ok) {
-                        if (typeof showNotification === 'function') showNotification('Upvoted successfully!');
+                        if (typeof showNotification === 'function') showNotification('Issue removed');
                         loadIssues();
+                    } else {
+                        const err = await res.json();
+                        alert(err.msg || 'Failed to delete');
                     }
                 } catch (err) { console.error(err); }
             };
