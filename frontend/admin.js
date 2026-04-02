@@ -8,9 +8,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Set User Profile Info
+    const initials = user.name ? user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) : 'A';
+    document.getElementById('user-avatar-initials').textContent = initials;
+    document.getElementById('profile-avatar-large').textContent = initials;
     document.getElementById('user-name-display').textContent = user.name || 'Admin';
     document.getElementById('profile-name').textContent = user.name || 'System Admin';
     document.getElementById('profile-email').textContent = user.email || 'admin@resolvo.com';
+    document.getElementById('welcome-msg').textContent = `Welcome back, ${user.name.split(' ')[0]}!`;
 
     // --- Navigation ---
     const menuItems = document.querySelectorAll('.sidebar-menu .menu-item[data-section]');

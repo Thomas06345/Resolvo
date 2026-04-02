@@ -121,8 +121,8 @@ const initSidebar = () => {
         });
     }
 
-    // Dynamic Sidebar Items based on Role
-    if (sidebarMenu && user) {
+    // Dynamic Sidebar Items based on Role (SKIP if on specialized admin-dashboard.html)
+    if (sidebarMenu && user && currentPage !== 'admin-dashboard.html') {
         const role = user.role.toLowerCase();
         let menuHtml = `
             <a href="dashboard.html" class="menu-item ${currentPage.includes('dashboard') ? 'active' : ''}">
@@ -178,7 +178,7 @@ const initSidebar = () => {
 };
 
 const populateUserInfo = () => {
-    if (!user) return;
+    if (!user || currentPage === 'admin-dashboard.html') return;
     
     // Selectors
     const nameDisplay = document.getElementById('user-name-display');
