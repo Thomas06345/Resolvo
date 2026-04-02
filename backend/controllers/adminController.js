@@ -48,7 +48,10 @@ exports.deleteUser = async (req, res) => {
 // --- Issue Management ---
 exports.getAllIssues = async (req, res) => {
     try {
-        const issues = await Issue.find().populate('createdBy', 'name email').sort({ createdAt: -1 });
+        // Strict Privacy: Removed 'name' and 'email' from populate
+        const issues = await Issue.find()
+            .populate('createdBy', 'role department section batch') 
+            .sort({ createdAt: -1 });
         res.json(issues);
     } catch (err) {
         res.status(500).json({ msg: 'Server Error' });

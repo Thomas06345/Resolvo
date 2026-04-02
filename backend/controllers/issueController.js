@@ -156,8 +156,7 @@ exports.getFacultyIssues = async (req, res) => {
 
 exports.getHodIssues = async (req, res) => {
     try {
-        // HoD sees all issues in their department, regardless of level
-        // This gives them full visibility as requested
+        // HoD sees all issues in their department
         const studentIds = await User.find({ department: req.user.department }).distinct('_id');
         const issues = await Issue.find({
             $or: [
@@ -165,8 +164,19 @@ exports.getHodIssues = async (req, res) => {
                 { department: req.user.department },
                 { createdBy: { $in: studentIds } }
             ]
-        }).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
-        res.json(issues);
+        })
+        .populate('createdBy', 'role department section batch') // Privacy: Removed 'username'
+        .sort({ createdAt: -1 });
+
+        // Calculate summary stats
+        const stats = {
+            total: issues.length,
+            pending: issues.filter(i => i.status === 'Pending').length,
+            inProgress: issues.filter(i => i.status === 'In Progress').length,
+            resolved: issues.filter(i => i.status === 'Resolved').length
+        };
+
+        res.json({ issues, stats });
     } catch (err) {
         console.error('getHodIssues error:', err.message);
         res.status(500).send('Server Error');

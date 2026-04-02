@@ -125,29 +125,34 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         const tbody = document.getElementById('issues-table-body');
-        tbody.innerHTML = filtered.map(i => `
-            <tr>
-                <td>
-                    <div style="font-weight:600;">${i.title}</div>
-                    <div style="font-size:0.75rem; color:var(--text-secondary);">By: ${i.createdBy ? i.createdBy.name : 'Unknown'}</div>
-                </td>
-                <td>${i.category}</td>
-                <td>${i.department || '-'}</td>
-                <td>${i.section || '-'}</td>
-                <td>${i.batch || '-'}</td>
-                <td><span class="badge badge-${i.status.toLowerCase().replace(' ', '-')}">${i.status}</span></td>
-                <td>
-                    <div class="action-buttons">
-                        <button class="btn btn-secondary btn-sm" onclick="showIssueStatusModal('${i._id}', '${i.status}')">
-                            <i class="fas fa-sync"></i>
-                        </button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteIssue('${i._id}')">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-        `).join('');
+        tbody.innerHTML = filtered.map(i => {
+            const creator = i.createdBy || {};
+            const anonymousId = `Anonymous (${creator.department || i.department || 'N/A'}-${creator.section || i.section || 'N/A'}-${creator.batch || i.batch || 'N/A'})`;
+            
+            return `
+                <tr>
+                    <td>
+                        <div style="font-weight:600;">${i.title}</div>
+                    </td>
+                    <td><span style="font-size:0.85rem; color:var(--text-secondary); font-style: italic;">${anonymousId}</span></td>
+                    <td>${i.category}</td>
+                    <td>${i.department || '-'}</td>
+                    <td>${i.section || '-'}</td>
+                    <td>${i.batch || '-'}</td>
+                    <td><span class="badge badge-${i.status.toLowerCase().replace(' ', '-')}">${i.status}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-secondary btn-sm" onclick="showIssueStatusModal('${i._id}', '${i.status}')">
+                                <i class="fas fa-sync"></i>
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteIssue('${i._id}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
     }
 
     async function loadInvites() {
