@@ -6,6 +6,14 @@ exports.createIssue = async (req, res) => {
     const { title, description, category, visibility } = req.body;
     const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
+    // Validation
+    if (!title || title.trim().length < 10) {
+        return res.status(400).json({ msg: 'Issue title must be at least 10 characters long and meaningful' });
+    }
+    if (!description || description.trim().length < 20) {
+        return res.status(400).json({ msg: 'Please provide a detailed description (at least 20 characters)' });
+    }
+
     try {
         const student = await User.findById(req.user.id);
         if (!student) return res.status(404).json({ msg: 'User not found' });
@@ -27,8 +35,8 @@ exports.createIssue = async (req, res) => {
         }
 
         const newIssue = new Issue({
-            title,
-            description,
+            title: title.trim(),
+            description: description.trim(),
             category,
             imageUrl,
             createdBy: req.user.id,
@@ -59,14 +67,23 @@ exports.getIssues = async (req, res) => {
                 .populate('assignedTo', 'name role')
                 .sort({ createdAt: -1 });
             
+            // Calculate stats for the student
+            const stats = {
+                total: myIssues.length,
+                pending: myIssues.filter(i => i.status === 'Pending').length,
+                inProgress: myIssues.filter(i => i.status === 'In Progress').length,
+                resolved: myIssues.filter(i => i.status === 'Resolved').length
+            };
+
             const publicIssues = await Issue.find({ 
                 visibility: 'public',
-                createdBy: { $ne: req.user.id }
+                createdBy: { $ne: req.user.id },
+                title: { $regex: /^.{10,}$/ }
             })
             .populate('createdBy', 'department section batch') // Only show limited info for privacy
             .sort({ votes: -1, createdAt: -1 });
             
-            issues = { myIssues, publicIssues };
+            issues = { myIssues, publicIssues, stats };
         } else if (role === 'faculty' || role === 'faculty advisor') {
             // Faculty sees issues assigned to them OR Level 1 issues in their class
             const studentIds = await User.find({ 
@@ -109,14 +126,22 @@ exports.getStudentIssues = async (req, res) => {
             .populate('assignedTo', 'name role')
             .sort({ createdAt: -1 });
 
+        const stats = {
+            total: myIssues.length,
+            pending: myIssues.filter(i => i.status === 'Pending').length,
+            inProgress: myIssues.filter(i => i.status === 'In Progress').length,
+            resolved: myIssues.filter(i => i.status === 'Resolved').length
+        };
+
         const publicIssues = await Issue.find({ 
             visibility: 'public', 
-            createdBy: { $ne: req.user.id } 
+            createdBy: { $ne: req.user.id },
+            title: { $regex: /^.{10,}$/ }
         })
-        .select('title category status votes createdAt')
+        .populate('createdBy', 'department section batch')
         .sort({ votes: -1, createdAt: -1 });
 
-        res.json({ myIssues, publicIssues });
+        res.json({ myIssues, publicIssues, stats });
     } catch (err) {
         res.status(500).send('Server Error');
     }
@@ -124,30 +149,24 @@ exports.getStudentIssues = async (req, res) => {
 
 exports.getFacultyIssues = async (req, res) => {
     try {
-        let query = {
-            $or: [
-                { assignedTo: req.user.id },
-                { department: req.user.department, escalationLevel: 1 }
-            ]
+        // Faculty sees Level 1 issues in their specific department and section
+        const issues = await Issue.find({
+            department: req.user.department,
+            section: req.user.section,
+            escalationLevel: 1
+        })
+        .populate('createdBy', 'role department section batch')
+        .sort({ createdAt: -1 });
+
+        // Calculate stats for Faculty
+        const stats = {
+            total: issues.length,
+            pending: issues.filter(i => i.status === 'Pending').length,
+            inProgress: issues.filter(i => i.status === 'In Progress').length,
+            resolved: issues.filter(i => i.status === 'Resolved').length
         };
 
-        // If they have a specific class, filter to that as well
-        if (req.user.class) {
-            query.$or[1].class = req.user.class;
-        }
-
-        // Also show issues by students in the same class/department
-        let studentQuery = { department: req.user.department };
-        if (req.user.class) {
-            studentQuery.class = req.user.class;
-        }
-
-        const studentIds = await User.find(studentQuery).distinct('_id');
-        // Include escalated issues (level 2+) so faculty still see class issues after forwarding to HoD
-        query.$or.push({ createdBy: { $in: studentIds } });
-
-        const issues = await Issue.find(query).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
-        res.json(issues);
+        res.json({ issues, stats });
     } catch (err) {
         console.error('getFacultyIssues error:', err.message);
         res.status(500).send('Server Error');
@@ -156,17 +175,23 @@ exports.getFacultyIssues = async (req, res) => {
 
 exports.getHodIssues = async (req, res) => {
     try {
-        // HoD sees all issues in their department, regardless of level
-        // This gives them full visibility as requested
-        const studentIds = await User.find({ department: req.user.department }).distinct('_id');
+        // HoD sees Level 2 issues in their department
         const issues = await Issue.find({
-            $or: [
-                { assignedTo: req.user.id },
-                { department: req.user.department },
-                { createdBy: { $in: studentIds } }
-            ]
-        }).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
-        res.json(issues);
+            department: req.user.department,
+            escalationLevel: 2
+        })
+        .populate('createdBy', 'role department section batch')
+        .sort({ createdAt: -1 });
+
+        // Calculate summary stats for HoD
+        const stats = {
+            total: issues.length,
+            pending: issues.filter(i => i.status === 'Pending').length,
+            inProgress: issues.filter(i => i.status === 'In Progress').length,
+            resolved: issues.filter(i => i.status === 'Resolved').length
+        };
+
+        res.json({ issues, stats });
     } catch (err) {
         console.error('getHodIssues error:', err.message);
         res.status(500).send('Server Error');
@@ -179,12 +204,15 @@ exports.deleteIssue = async (req, res) => {
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 
         // Only the creator or an Admin can delete
-        if (issue.createdBy.toString() !== req.user.id && req.user.role !== 'Admin') {
+        const isAdmin = req.user.role.toLowerCase() === 'admin';
+        const isOwner = issue.createdBy && issue.createdBy.toString() === req.user.id;
+
+        if (!isOwner && !isAdmin) {
             return res.status(401).json({ msg: 'Not authorized to delete this issue' });
         }
 
         await Issue.findByIdAndDelete(req.params.id);
-         res.json({ msg: 'Issue removed' });
+        res.json({ msg: 'Issue permanently removed' });
     } catch (err) {
         console.error('deleteIssue error:', err.message);
         res.status(500).send('Server Error');
@@ -193,7 +221,9 @@ exports.deleteIssue = async (req, res) => {
 
 exports.getAdminIssues = async (req, res) => {
     try {
-        const issues = await Issue.find().populate('createdBy', 'username class batch'); // Removed 'name' for privacy
+        const issues = await Issue.find()
+            .populate('createdBy', 'role department section batch') // Strict privacy
+            .sort({ createdAt: -1 });
         res.json(issues);
     } catch (err) {
         res.status(500).send('Server Error');
@@ -278,29 +308,41 @@ exports.escalateIssue = async (req, res) => {
         let issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 
+        // Prevent escalation if issue is resolved
+        if (issue.status === 'Resolved') {
+            return res.status(400).json({ msg: 'Cannot escalate a resolved issue' });
+        }
+
         // Authorization check for escalation
         let isAuthorized = false;
         let nextEscalationLevel = issue.escalationLevel + 1;
         let nextRole = '';
+        let newStatus = '';
 
-        if (req.user.role === 'admin') {
+        const role = req.user.role.toLowerCase();
+
+        if (role === 'admin') {
             isAuthorized = true;
-        } else if (req.user.role === 'hod' && issue.department === req.user.department) {
-            // HoD can escalate to Admin (Level 3)
+            nextRole = 'Admin';
+            newStatus = 'Escalated to Admin';
+        } else if (role === 'hod' && issue.department === req.user.department) {
+            // HoD can only escalate from Level 2 to Level 3 (Admin)
             if (issue.escalationLevel === 2) {
                 isAuthorized = true;
                 nextRole = 'Admin';
+                newStatus = 'Escalated to Admin';
             }
-        } else if (['faculty', 'faculty advisor'].includes(req.user.role.toLowerCase())) {
-            // Faculty can escalate to HoD (Level 2)
+        } else if (['faculty', 'faculty advisor'].includes(role)) {
+            // Faculty can only escalate from Level 1 to Level 2 (HoD)
             if (issue.escalationLevel === 1) {
                 isAuthorized = true;
                 nextRole = 'HoD';
+                newStatus = 'Escalated to HOD';
             }
         }
 
         if (!isAuthorized) {
-            return res.status(401).json({ msg: 'Not authorized to escalate this issue further' });
+            return res.status(401).json({ msg: 'Not authorized to escalate this issue at this level' });
         }
 
         if (nextEscalationLevel > 3) {
@@ -316,57 +358,12 @@ exports.escalateIssue = async (req, res) => {
             if (admin) issue.assignedTo = admin._id;
         }
 
-        issue.status = 'Forwarded';
+        issue.status = newStatus || 'Forwarded';
         issue.escalationLevel = nextEscalationLevel;
-        issue.history.push({ action: `Forwarded to ${nextRole || 'next level'}`, actor: req.user.id });
-
-        await issue.save();
-        res.json(issue);
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Server Error');
-    }
-};
-            if (issue.escalationLevel === 2 || (issue.assignedTo && issue.assignedTo.toString() === req.user.id)) isAuthorized = true;
-        } else if (['Faculty', 'Faculty Advisor'].includes(req.user.role) && 
-                   (issue.assignedTo && issue.assignedTo.toString() === req.user.id || (issue.department === req.user.department && issue.class === req.user.class))) {
-            // Faculty can escalate (forward to HoD) if it's level 1
-            if (issue.escalationLevel === 1) isAuthorized = true;
-        }
-
-        if (!isAuthorized) {
-            return res.status(401).json({ msg: 'Not authorized to escalate this issue at this level' });
-        }
-
-        let nextRole;
-        let nextEscalationLevel;
-        if (req.user.role === 'Faculty' || req.user.role === 'Faculty Advisor') {
-            nextRole = 'HoD';
-            nextEscalationLevel = 2;
-        } else if (req.user.role === 'HoD') {
-            nextRole = 'Admin';
-            nextEscalationLevel = 3;
-        } else {
-            return res.status(400).json({ msg: 'Cannot escalate further' });
-        }
-
-        let query = { role: nextRole };
-        if (nextRole === 'HoD') {
-            query.department = issue.department;
-        }
-
-        const nextUser = await User.findOne(query);
-
-        if (nextUser) {
-            issue.assignedTo = nextUser.id;
-        } else if (nextRole === 'Admin') {
-            // If no specific admin found, just clear assignment and it will show in admin pool
-            issue.assignedTo = null;
-        }
-
-        issue.status = 'Forwarded';
-        issue.escalationLevel = nextEscalationLevel;
-        issue.history.push({ action: `Forwarded to ${nextRole} (Level ${nextEscalationLevel})`, actor: req.user.id });
+        issue.history.push({ 
+            action: `Forwarded to ${nextRole} (Level ${nextEscalationLevel})`, 
+            actor: req.user.id 
+        });
 
         await issue.save();
         res.json(issue);
