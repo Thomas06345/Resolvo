@@ -146,7 +146,9 @@ exports.getFacultyIssues = async (req, res) => {
         // Include escalated issues (level 2+) so faculty still see class issues after forwarding to HoD
         query.$or.push({ createdBy: { $in: studentIds } });
 
-        const issues = await Issue.find(query).populate('createdBy', 'username class batch').sort({ createdAt: -1 });
+        const issues = await Issue.find(query)
+            .populate('createdBy', 'role department section batch') // Privacy: removed 'username'
+            .sort({ createdAt: -1 });
         res.json(issues);
     } catch (err) {
         console.error('getFacultyIssues error:', err.message);
@@ -203,7 +205,9 @@ exports.deleteIssue = async (req, res) => {
 
 exports.getAdminIssues = async (req, res) => {
     try {
-        const issues = await Issue.find().populate('createdBy', 'username class batch'); // Removed 'name' for privacy
+        const issues = await Issue.find()
+            .populate('createdBy', 'role department section batch') // Strict privacy
+            .sort({ createdAt: -1 });
         res.json(issues);
     } catch (err) {
         res.status(500).send('Server Error');
@@ -288,29 +292,41 @@ exports.escalateIssue = async (req, res) => {
         let issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
 
+        // Prevent escalation if issue is resolved
+        if (issue.status === 'Resolved') {
+            return res.status(400).json({ msg: 'Cannot escalate a resolved issue' });
+        }
+
         // Authorization check for escalation
         let isAuthorized = false;
         let nextEscalationLevel = issue.escalationLevel + 1;
         let nextRole = '';
+        let newStatus = '';
 
-        if (req.user.role === 'admin') {
+        const role = req.user.role.toLowerCase();
+
+        if (role === 'admin') {
             isAuthorized = true;
-        } else if (req.user.role === 'hod' && issue.department === req.user.department) {
-            // HoD can escalate to Admin (Level 3)
+            nextRole = 'Admin';
+            newStatus = 'Escalated to Admin';
+        } else if (role === 'hod' && issue.department === req.user.department) {
+            // HoD can only escalate from Level 2 to Level 3 (Admin)
             if (issue.escalationLevel === 2) {
                 isAuthorized = true;
                 nextRole = 'Admin';
+                newStatus = 'Escalated to Admin';
             }
-        } else if (['faculty', 'faculty advisor'].includes(req.user.role.toLowerCase())) {
-            // Faculty can escalate to HoD (Level 2)
+        } else if (['faculty', 'faculty advisor'].includes(role)) {
+            // Faculty can only escalate from Level 1 to Level 2 (HoD)
             if (issue.escalationLevel === 1) {
                 isAuthorized = true;
                 nextRole = 'HoD';
+                newStatus = 'Escalated to HOD';
             }
         }
 
         if (!isAuthorized) {
-            return res.status(401).json({ msg: 'Not authorized to escalate this issue further' });
+            return res.status(401).json({ msg: 'Not authorized to escalate this issue at this level' });
         }
 
         if (nextEscalationLevel > 3) {
@@ -326,9 +342,12 @@ exports.escalateIssue = async (req, res) => {
             if (admin) issue.assignedTo = admin._id;
         }
 
-        issue.status = 'Forwarded';
+        issue.status = newStatus || 'Forwarded';
         issue.escalationLevel = nextEscalationLevel;
-        issue.history.push({ action: `Forwarded to ${nextRole || 'next level'}`, actor: req.user.id });
+        issue.history.push({ 
+            action: `Forwarded to ${nextRole} (Level ${nextEscalationLevel})`, 
+            actor: req.user.id 
+        });
 
         await issue.save();
         res.json(issue);

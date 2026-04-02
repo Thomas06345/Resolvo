@@ -35,12 +35,27 @@ exports.getUsers = async (req, res) => {
 exports.deleteUser = async (req, res) => {
     try {
         const userToDelete = await User.findById(req.params.id);
-        if (userToDelete && userToDelete.role === 'admin') {
+        if (!userToDelete) return res.status(404).json({ msg: 'User not found' });
+        
+        if (userToDelete.role === 'admin') {
             return res.status(403).json({ msg: 'Cannot delete the admin account' });
         }
+
+        // Handle orphaned issues: Mark as anonymous but preserve class metadata
+        await Issue.updateMany(
+            { createdBy: req.params.id },
+            { 
+                $set: { 
+                    createdBy: null,
+                    // metadata (department, section, batch) is already on the issue object
+                } 
+            }
+        );
+
         await User.findByIdAndDelete(req.params.id);
-        res.json({ msg: 'User deleted' });
+        res.json({ msg: 'User deleted and associated issues marked as anonymous' });
     } catch (err) {
+        console.error(err.message);
         res.status(500).json({ msg: 'Server Error' });
     }
 };

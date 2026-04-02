@@ -194,20 +194,30 @@
 
             tbody.innerHTML = filtered.map(issue => {
                 const creator = issue.createdBy || {};
-                const classLabel = `${creator.department || 'Dept'}-${creator.section || 'Sec'}-${creator.batch || 'Batch'}`;
+                const classLabel = `${issue.department || creator.department || 'N/A'}-${issue.section || creator.section || 'N/A'}-${issue.batch || creator.batch || 'N/A'}`;
                 const statusClass = issue.status.toLowerCase().replace(' ', '-');
                 
                 let actions = '';
-                if (issue.status !== 'Resolved') {
-                    if (issue.status === 'Pending') {
-                        actions += `<button class="btn btn-secondary btn-sm" onclick="updateStatus('${issue._id}', 'In Progress')"><i class="fas fa-spinner"></i> Start</button>`;
-                    }
-                    actions += `<button class="btn btn-primary btn-sm" onclick="updateStatus('${issue._id}', 'Resolved')"><i class="fas fa-check"></i> Resolve</button>`;
-                    if (issue.escalationLevel === 2) {
-                        actions += `<button class="btn btn-secondary btn-sm" onclick="forwardToAdmin('${issue._id}')"><i class="fas fa-arrow-up"></i> Forward</button>`;
-                    }
-                } else {
+                const isResolved = issue.status === 'Resolved';
+                const isEscalatedToAdmin = issue.escalationLevel >= 3;
+
+                if (isResolved) {
                     actions = '<span class="badge badge-resolved"><i class="fas fa-check-double"></i> Handled</span>';
+                } else if (isEscalatedToAdmin) {
+                    actions = '<span class="badge badge-admin"><i class="fas fa-shield-alt"></i> With Admin</span>';
+                } else {
+                    // HoD can only manage if level is 2 (their level) or assigned to them
+                    const canManage = issue.escalationLevel === 2 || (issue.assignedTo && issue.assignedTo === user.id);
+                    
+                    if (canManage) {
+                        if (issue.status === 'Pending') {
+                            actions += `<button class="btn btn-secondary btn-sm" onclick="updateStatus('${issue._id}', 'In Progress')"><i class="fas fa-spinner"></i> Start</button>`;
+                        }
+                        actions += `<button class="btn btn-primary btn-sm" onclick="updateStatus('${issue._id}', 'Resolved')"><i class="fas fa-check"></i> Resolve</button>`;
+                        actions += `<button class="btn btn-secondary btn-sm" onclick="forwardToAdmin('${issue._id}')"><i class="fas fa-arrow-up"></i> Forward</button>`;
+                    } else {
+                        actions = '<span style="color: var(--text-muted); font-size: 0.8rem;">Awaiting Escalation</span>';
+                    }
                 }
 
                 return `
@@ -236,7 +246,7 @@
         window.forwardToAdmin = async (id) => {
             if (confirm('Forward this issue to System Admin?')) {
                 const res = await fetch(`${window.API_BASE}/issues/escalate/${id}`, {
-                    method: 'POST',
+                    method: 'PUT',
                     headers: { 'x-auth-token': token }
                 });
                 if (res.ok) loadHodIssues();

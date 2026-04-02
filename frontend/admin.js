@@ -127,7 +127,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const tbody = document.getElementById('issues-table-body');
         tbody.innerHTML = filtered.map(i => {
             const creator = i.createdBy || {};
-            const anonymousId = `Anonymous (${creator.department || i.department || 'N/A'}-${creator.section || i.section || 'N/A'}-${creator.batch || i.batch || 'N/A'})`;
+            const classLabel = `${i.department || creator.department || 'N/A'}-${i.section || creator.section || 'N/A'}-${i.batch || creator.batch || 'N/A'}`;
+            const anonymousId = `Anonymous (${classLabel})`;
             
             return `
                 <tr>
@@ -136,9 +137,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     </td>
                     <td><span style="font-size:0.85rem; color:var(--text-secondary); font-style: italic;">${anonymousId}</span></td>
                     <td>${i.category}</td>
-                    <td>${i.department || '-'}</td>
-                    <td>${i.section || '-'}</td>
-                    <td>${i.batch || '-'}</td>
+                    <td>${i.department || creator.department || '-'}</td>
+                    <td>${i.section || creator.section || '-'}</td>
+                    <td>${i.batch || creator.batch || '-'}</td>
                     <td><span class="badge badge-${i.status.toLowerCase().replace(' ', '-')}">${i.status}</span></td>
                     <td>
                         <div class="action-buttons">
