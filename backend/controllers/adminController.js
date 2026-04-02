@@ -4,12 +4,13 @@ const InviteCode = require('../models/InviteCode');
 const crypto = require('crypto');
 
 // --- Dashboard Stats ---
+// Counts are global: all users; all issues across escalation levels 1 (faculty), 2 (HoD), 3 (admin).
 exports.getDashboardStats = async (req, res) => {
     try {
         const totalUsers = await User.countDocuments();
         const totalIssues = await Issue.countDocuments();
-        const pendingIssues = await Issue.countDocuments({ status: 'Pending' });
         const resolvedIssues = await Issue.countDocuments({ status: 'Resolved' });
+        const pendingIssues = await Issue.countDocuments({ status: { $ne: 'Resolved' } });
 
         res.json({
             totalUsers,

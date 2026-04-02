@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const user = JSON.parse(localStorage.getItem('user'));
     const token = localStorage.getItem('token');
+    const api = () => window.API_BASE || '/api';
 
     if (!user || user.role !== 'admin') {
         window.location.href = 'index.html';
@@ -62,17 +63,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function loadDashboardStats() {
-        const res = await fetch('/api/admin/stats', { headers: { 'x-auth-token': token } });
-        const stats = await res.json();
+        try {
+            const res = await fetch(`${api()}/admin/stats`, { headers: { 'x-auth-token': token } });
+            if (!res.ok) throw new Error('Stats request failed');
+            const stats = await res.json();
 
-        document.getElementById('admin-stat-users').textContent = stats.totalUsers || 0;
-        document.getElementById('admin-stat-issues').textContent = stats.totalIssues || 0;
-        document.getElementById('admin-stat-pending').textContent = stats.pendingIssues || 0;
-        document.getElementById('admin-stat-resolved').textContent = stats.resolvedIssues || 0;
+            document.getElementById('admin-stat-users').textContent = stats.totalUsers ?? 0;
+            document.getElementById('admin-stat-issues').textContent = stats.totalIssues ?? 0;
+            document.getElementById('admin-stat-pending').textContent = stats.pendingIssues ?? 0;
+            document.getElementById('admin-stat-resolved').textContent = stats.resolvedIssues ?? 0;
+        } catch (e) {
+            console.error(e);
+        }
     }
 
     async function loadUsers() {
-        const res = await fetch('/api/admin/users', { headers: { 'x-auth-token': token } });
+        const res = await fetch(`${api()}/admin/users`, { headers: { 'x-auth-token': token } });
         const users = await res.json();
         const tbody = document.getElementById('users-table-body');
         tbody.innerHTML = users.map(u => `
@@ -110,7 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     async function loadIssues() {
-        const res = await fetch('/api/admin/issues', { headers: { 'x-auth-token': token } });
+        const res = await fetch(`${api()}/admin/issues`, { headers: { 'x-auth-token': token } });
         allIssues = await res.json();
         renderIssues(allIssues);
     }
@@ -157,7 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function loadInvites() {
-        const res = await fetch('/api/admin/invite-codes', { headers: { 'x-auth-token': token } });
+        const res = await fetch(`${api()}/admin/invite-codes`, { headers: { 'x-auth-token': token } });
         const invites = await res.json();
         const tbody = document.getElementById('invites-table-body');
         tbody.innerHTML = invites.map(i => `
@@ -178,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Actions ---
     window.deleteUser = async (id) => {
         if (confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
-            const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
+            const res = await fetch(`${api()}/admin/users/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
             if (res.ok) loadUsers();
             else alert('Failed to delete user');
         }
@@ -186,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.deleteIssue = async (id) => {
         if (confirm('Delete this issue permanently?')) {
-            const res = await fetch(`/api/admin/issues/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
+            const res = await fetch(`${api()}/admin/issues/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
             if (res.ok) loadIssues();
             else alert('Failed to delete issue');
         }
@@ -194,7 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.deleteInvite = async (id) => {
         if (confirm('Delete this invite code?')) {
-            const res = await fetch(`/api/admin/invite-codes/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
+            const res = await fetch(`${api()}/admin/invite-codes/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
             if (res.ok) loadInvites();
             else alert('Failed to delete invite code');
         }
@@ -222,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
             batch: document.getElementById('edit-user-batch').value
         };
 
-        const res = await fetch(`/api/admin/users/${id}`, {
+        const res = await fetch(`${api()}/admin/users/${id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
             body: JSON.stringify(data)
@@ -251,7 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const id = document.getElementById('update-issue-id').value;
         const status = document.getElementById('update-issue-status').value;
 
-        const res = await fetch(`/api/admin/issues/${id}/status`, {
+        const res = await fetch(`${api()}/admin/issues/${id}/status`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
             body: JSON.stringify({ status })
@@ -284,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
             batch: document.getElementById('invite-batch').value
         };
 
-        const res = await fetch('/api/admin/invite-codes', {
+        const res = await fetch(`${api()}/admin/invite-codes`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
             body: JSON.stringify(data)
