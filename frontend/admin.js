@@ -7,6 +7,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    // Set User Profile Info
+    document.getElementById('user-name-display').textContent = user.name || 'Admin';
+    document.getElementById('profile-name').textContent = user.name || 'System Admin';
+    document.getElementById('profile-email').textContent = user.email || 'admin@resolvo.com';
+
     // --- Navigation ---
     const menuItems = document.querySelectorAll('.sidebar-menu .menu-item[data-section]');
     const sections = document.querySelectorAll('.admin-section');
@@ -29,6 +34,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // --- Logout ---
+    document.getElementById('logout-btn').addEventListener('click', (e) => {
+        e.preventDefault();
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = 'index.html';
+    });
+
     // --- Data Loading ---
     async function loadSectionData(section) {
         try {
@@ -36,25 +49,22 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (section === 'users') loadUsers();
             else if (section === 'issues') loadIssues();
             else if (section === 'invites') loadInvites();
+            else if (section === 'profile') {
+                // Profile data already set from localStorage
+            }
         } catch (err) {
             console.error(err);
         }
     }
 
     async function loadDashboardStats() {
-        const [usersRes, issuesRes, invitesRes] = await Promise.all([
-            fetch('/api/admin/users', { headers: { 'x-auth-token': token } }),
-            fetch('/api/admin/issues', { headers: { 'x-auth-token': token } }),
-            fetch('/api/admin/invite-codes', { headers: { 'x-auth-token': token } })
-        ]);
+        const res = await fetch('/api/admin/stats', { headers: { 'x-auth-token': token } });
+        const stats = await res.json();
 
-        const users = await usersRes.json();
-        const issues = await issuesRes.json();
-        const invites = await invitesRes.json();
-
-        document.getElementById('admin-stat-users').textContent = users.length;
-        document.getElementById('admin-stat-issues').textContent = issues.length;
-        document.getElementById('admin-stat-invites').textContent = invites.filter(i => !i.isUsed).length;
+        document.getElementById('admin-stat-users').textContent = stats.totalUsers || 0;
+        document.getElementById('admin-stat-issues').textContent = stats.totalIssues || 0;
+        document.getElementById('admin-stat-pending').textContent = stats.pendingIssues || 0;
+        document.getElementById('admin-stat-resolved').textContent = stats.resolvedIssues || 0;
     }
 
     async function loadUsers() {
@@ -63,35 +73,74 @@ document.addEventListener('DOMContentLoaded', () => {
         const tbody = document.getElementById('users-table-body');
         tbody.innerHTML = users.map(u => `
             <tr>
-                <td>${u.name}</td>
-                <td>${u.email}</td>
-                <td><span class="badge badge-${u.role}">${u.role}</span></td>
-                <td>${u.department || '-'} ${u.section || ''}</td>
                 <td>
-                    <button class="btn btn-danger btn-sm" onclick="deleteUser('${u._id}')">
-                        <i class="fas fa-trash"></i>
-                    </button>
+                    <div style="font-weight:600;">${u.name}</div>
+                    <div style="font-size:0.75rem; color:var(--text-secondary);">${u.email}</div>
+                </td>
+                <td><span class="badge badge-${u.role}">${u.role}</span></td>
+                <td>${u.department || '-'}</td>
+                <td>${u.section || '-'}</td>
+                <td>${u.batch || '-'}</td>
+                <td><code>${u.inviteCode || 'N/A'}</code></td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary btn-sm" onclick="showEditUserModal('${u._id}', '${u.name}', '${u.department || ''}', '${u.section || ''}', '${u.batch || ''}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteUser('${u._id}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
                 </td>
             </tr>
         `).join('');
     }
 
+    // Filters for Issues
+    let allIssues = [];
+    const filterDept = document.getElementById('filter-dept');
+    const filterStatus = document.getElementById('filter-status');
+
+    [filterDept, filterStatus].forEach(filter => {
+        filter.addEventListener('change', () => renderIssues(allIssues));
+    });
+
     async function loadIssues() {
         const res = await fetch('/api/admin/issues', { headers: { 'x-auth-token': token } });
-        const issues = await res.json();
+        allIssues = await res.json();
+        renderIssues(allIssues);
+    }
+
+    function renderIssues(issues) {
+        const dept = filterDept.value;
+        const status = filterStatus.value;
+
+        const filtered = issues.filter(i => {
+            return (dept === '' || i.department === dept) && 
+                   (status === '' || i.status === status);
+        });
+
         const tbody = document.getElementById('issues-table-body');
-        tbody.innerHTML = issues.map(i => `
+        tbody.innerHTML = filtered.map(i => `
             <tr>
-                <td>${i.title}</td>
                 <td>
-                    <div style="font-weight:600;">${i.createdBy ? i.createdBy.name : 'Unknown'}</div>
-                    <div style="font-size:0.75rem; color:var(--text-secondary);">${i.department || ''} ${i.section || ''}</div>
+                    <div style="font-weight:600;">${i.title}</div>
+                    <div style="font-size:0.75rem; color:var(--text-secondary);">By: ${i.createdBy ? i.createdBy.name : 'Unknown'}</div>
                 </td>
+                <td>${i.category}</td>
+                <td>${i.department || '-'}</td>
+                <td>${i.section || '-'}</td>
+                <td>${i.batch || '-'}</td>
                 <td><span class="badge badge-${i.status.toLowerCase().replace(' ', '-')}">${i.status}</span></td>
                 <td>
-                    <button class="btn btn-danger btn-sm" onclick="deleteIssue('${i._id}')">
-                        <i class="fas fa-trash"></i>
-                    </button>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary btn-sm" onclick="showIssueStatusModal('${i._id}', '${i.status}')">
+                            <i class="fas fa-sync"></i>
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteIssue('${i._id}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
                 </td>
             </tr>
         `).join('');
@@ -104,8 +153,8 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = invites.map(i => `
             <tr>
                 <td><code>${i.code}</code></td>
-                <td>${i.role}</td>
-                <td>${i.department} ${i.section || ''}</td>
+                <td><span class="badge badge-${i.role}">${i.role}</span></td>
+                <td>${i.department || 'Master'} ${i.section || ''} ${i.batch || ''}</td>
                 <td><span class="badge ${i.isUsed ? 'badge-resolved' : 'badge-pending'}">${i.isUsed ? 'Used' : 'Active'}</span></td>
                 <td>
                     <button class="btn btn-danger btn-sm" onclick="deleteInvite('${i._id}')">
@@ -118,25 +167,94 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Actions ---
     window.deleteUser = async (id) => {
-        if (confirm('Delete this user?')) {
-            await fetch(`/api/admin/users/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
-            loadUsers();
+        if (confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+            const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
+            if (res.ok) loadUsers();
+            else alert('Failed to delete user');
         }
     };
 
     window.deleteIssue = async (id) => {
-        if (confirm('Delete this issue?')) {
-            await fetch(`/api/admin/issues/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
-            loadIssues();
+        if (confirm('Delete this issue permanently?')) {
+            const res = await fetch(`/api/admin/issues/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
+            if (res.ok) loadIssues();
+            else alert('Failed to delete issue');
         }
     };
 
     window.deleteInvite = async (id) => {
-        if (confirm('Delete this code?')) {
-            await fetch(`/api/admin/invite-codes/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
-            loadInvites();
+        if (confirm('Delete this invite code?')) {
+            const res = await fetch(`/api/admin/invite-codes/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
+            if (res.ok) loadInvites();
+            else alert('Failed to delete invite code');
         }
     };
+
+    // --- Edit User Modal ---
+    window.showEditUserModal = (id, name, dept, section, batch) => {
+        document.getElementById('edit-user-id').value = id;
+        document.getElementById('edit-user-name').value = name;
+        document.getElementById('edit-user-dept').value = dept;
+        document.getElementById('edit-user-section').value = section;
+        document.getElementById('edit-user-batch').value = batch;
+        document.getElementById('edit-user-modal').classList.add('active');
+    };
+
+    window.hideEditUserModal = () => document.getElementById('edit-user-modal').classList.remove('active');
+
+    document.getElementById('edit-user-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-user-id').value;
+        const data = {
+            name: document.getElementById('edit-user-name').value,
+            department: document.getElementById('edit-user-dept').value,
+            section: document.getElementById('edit-user-section').value,
+            batch: document.getElementById('edit-user-batch').value
+        };
+
+        const res = await fetch(`/api/admin/users/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+            body: JSON.stringify(data)
+        });
+
+        if (res.ok) {
+            hideEditUserModal();
+            loadUsers();
+        } else {
+            const err = await res.json();
+            alert(err.msg || 'Failed to update user');
+        }
+    });
+
+    // --- Issue Status Modal ---
+    window.showIssueStatusModal = (id, currentStatus) => {
+        document.getElementById('update-issue-id').value = id;
+        document.getElementById('update-issue-status').value = currentStatus;
+        document.getElementById('issue-status-modal').classList.add('active');
+    };
+
+    window.hideIssueStatusModal = () => document.getElementById('issue-status-modal').classList.remove('active');
+
+    document.getElementById('issue-status-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('update-issue-id').value;
+        const status = document.getElementById('update-issue-status').value;
+
+        const res = await fetch(`/api/admin/issues/${id}/status`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+            body: JSON.stringify({ status })
+        });
+
+        if (res.ok) {
+            hideIssueStatusModal();
+            loadIssues();
+        } else {
+            const err = await res.json();
+            alert(err.msg || 'Failed to update status');
+        }
+    });
 
     // --- Invite Modal Logic ---
     window.showInviteModal = () => document.getElementById('invite-modal').classList.add('active');

@@ -57,7 +57,7 @@ exports.register = async (req, res) => {
         const role = invite.role;
 
         // 5. Constraint Rules (HOD & Faculty limits)
-        let finalData = { name, email, username, role, password, department, section, batch };
+        let finalData = { name, email, username, role, password, department, section, batch, inviteCode };
 
         if (role === 'hod') {
             const existingHod = await User.findOne({ role: 'hod', department });
