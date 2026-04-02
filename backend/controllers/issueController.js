@@ -69,7 +69,7 @@ exports.getIssues = async (req, res) => {
             
             // Calculate stats for the student
             const stats = {
-                total: myIssues.length,
+                total: myIssues.filter(i => i.status !== 'Deleted').length,
                 pending: myIssues.filter(i => i.status === 'Pending').length,
                 inProgress: myIssues.filter(i => i.status === 'In Progress').length,
                 resolved: myIssues.filter(i => i.status === 'Resolved').length
@@ -78,6 +78,7 @@ exports.getIssues = async (req, res) => {
             const publicIssues = await Issue.find({ 
                 visibility: 'public',
                 createdBy: { $ne: req.user.id },
+                status: { $ne: 'Deleted' },
                 title: { $regex: /^.{10,}$/ }
             })
             .populate('createdBy', 'department section batch') // Only show limited info for privacy
@@ -93,6 +94,7 @@ exports.getIssues = async (req, res) => {
             }).distinct('_id');
 
             issues = await Issue.find({
+                status: { $ne: 'Deleted' },
                 $or: [
                     { assignedTo: req.user.id },
                     { createdBy: { $in: studentIds } }
@@ -102,6 +104,7 @@ exports.getIssues = async (req, res) => {
             // HoD sees all issues in their department
             const studentIds = await User.find({ department: req.user.department }).distinct('_id');
             issues = await Issue.find({
+                status: { $ne: 'Deleted' },
                 $or: [
                     { department: req.user.department },
                     { createdBy: { $in: studentIds } }
@@ -127,7 +130,7 @@ exports.getStudentIssues = async (req, res) => {
             .sort({ createdAt: -1 });
 
         const stats = {
-            total: myIssues.length,
+            total: myIssues.filter(i => i.status !== 'Deleted').length,
             pending: myIssues.filter(i => i.status === 'Pending').length,
             inProgress: myIssues.filter(i => i.status === 'In Progress').length,
             resolved: myIssues.filter(i => i.status === 'Resolved').length
@@ -136,6 +139,7 @@ exports.getStudentIssues = async (req, res) => {
         const publicIssues = await Issue.find({ 
             visibility: 'public', 
             createdBy: { $ne: req.user.id },
+            status: { $ne: 'Deleted' },
             title: { $regex: /^.{10,}$/ }
         })
         .populate('createdBy', 'department section batch')
@@ -157,6 +161,7 @@ exports.getFacultyIssues = async (req, res) => {
         }).distinct('_id');
 
         const issues = await Issue.find({
+            status: { $ne: 'Deleted' },
             $or: [
                 { assignedTo: req.user.id },
                 { createdBy: { $in: studentIds } }
@@ -184,10 +189,11 @@ exports.getHodIssues = async (req, res) => {
         // HoD sees issues at level 2+ in their department (with HoD, or forwarded to admin at level 3+)
         const issues = await Issue.find({
             department: req.user.department,
-            escalationLevel: { $gte: 2 }
+            escalationLevel: { $gte: 2 },
+            status: { $ne: 'Deleted' }
         })
-        .populate('createdBy', 'role department section batch')
-        .sort({ createdAt: -1 });
+            .populate('createdBy', 'role department section batch')
+            .sort({ createdAt: -1 });
 
         // Calculate summary stats for HoD
         const stats = {
@@ -216,6 +222,9 @@ exports.deleteIssue = async (req, res) => {
         if (!isOwner && !isAdmin) {
             return res.status(401).json({ msg: 'Not authorized to delete this issue' });
         }
+        if (issue.status === 'Deleted') {
+            return res.status(400).json({ msg: 'This issue was removed by an administrator' });
+        }
 
         await Issue.findByIdAndDelete(req.params.id);
         res.json({ msg: 'Issue permanently removed' });
@@ -241,6 +250,9 @@ exports.updateStatus = async (req, res) => {
     try {
         let issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
+        if (issue.status === 'Deleted') {
+            return res.status(400).json({ msg: 'Cannot update a removed issue' });
+        }
 
         // Authorization logic (JWT stores roles lowercase: faculty, hod, admin, student)
         const role = (req.user.role || '').toLowerCase();
@@ -293,6 +305,9 @@ exports.voteIssue = async (req, res) => {
         if (issue.visibility !== 'public') {
             return res.status(400).json({ msg: 'Cannot vote on private issues' });
         }
+        if (issue.status === 'Deleted') {
+            return res.status(400).json({ msg: 'Cannot vote on removed issues' });
+        }
 
         // Check if already upvoted
         if (issue.upvotedBy.includes(req.user.id)) {
@@ -322,6 +337,9 @@ exports.escalateIssue = async (req, res) => {
         // Prevent escalation if issue is resolved
         if (issue.status === 'Resolved') {
             return res.status(400).json({ msg: 'Cannot escalate a resolved issue' });
+        }
+        if (issue.status === 'Deleted') {
+            return res.status(400).json({ msg: 'Cannot escalate a removed issue' });
         }
 
         // Authorization check for escalation

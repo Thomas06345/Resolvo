@@ -151,7 +151,11 @@
                     myList.innerHTML = '<div class="empty-state"><p>You haven\'t submitted any issues yet.</p></div>';
                 } else {
                     myIssues.slice(0, 5).forEach(issue => {
-                        const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                        const statusClass = issue.status.toLowerCase().replace(/ /g, '-');
+                        const isDeleted = issue.status === 'Deleted';
+                        const delBtn = isDeleted
+                            ? ''
+                            : `<button class="btn btn-danger btn-sm" onclick="confirmDeleteIssue('${issue._id}')" style="background: #fee2e2; color: #ef4444; border: none;"><i class="fas fa-trash-alt"></i></button>`;
                         const div = document.createElement('div');
                         div.className = 'issue-row';
                         div.innerHTML = `
@@ -165,7 +169,7 @@
                             </div>
                             <div style="display: flex; align-items: center; gap: 1rem;">
                                 <span class="badge badge-${statusClass}">${issue.status}</span>
-                                <button class="btn btn-danger btn-sm" onclick="confirmDeleteIssue('${issue._id}')" style="background: #fee2e2; color: #ef4444; border: none;"><i class="fas fa-trash-alt"></i></button>
+                                ${delBtn}
                             </div>
                         `;
                         myList.appendChild(div);

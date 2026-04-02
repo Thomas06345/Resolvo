@@ -108,6 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Filters for Issues
     let allIssues = [];
+    const FILTER_TO_ADMIN = '__to_admin__';
     const filterDept = document.getElementById('filter-dept');
     const filterStatus = document.getElementById('filter-status');
 
@@ -126,15 +127,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const status = filterStatus.value;
 
         const filtered = issues.filter(i => {
-            return (dept === '' || i.department === dept) && 
-                   (status === '' || i.status === status);
+            if (dept !== '' && i.department !== dept) return false;
+            if (status === FILTER_TO_ADMIN) {
+                return Number(i.escalationLevel || 0) >= 3 && i.status !== 'Deleted';
+            }
+            if (status === '') return true;
+            return i.status === status;
         });
+
+        const allowStatusUpdate = filterStatus.value === FILTER_TO_ADMIN;
 
         const tbody = document.getElementById('issues-table-body');
         tbody.innerHTML = filtered.map(i => {
             const creator = i.createdBy || {};
             const classLabel = `${i.department || creator.department || 'N/A'}-${i.section || creator.section || 'N/A'}-${i.batch || creator.batch || 'N/A'}`;
             const anonymousId = `Anonymous (${classLabel})`;
+            const statusBadge = (i.status || '').toLowerCase().replace(/ /g, '-');
+            const updateStatusBtn = allowStatusUpdate
+                ? `<button type="button" class="btn btn-secondary btn-sm" onclick="showIssueStatusModal('${i._id}')" title="Update status">
+                        <i class="fas fa-sync"></i><span> Update status</span>
+                    </button>`
+                : '';
             
             return `
                 <tr>
@@ -146,13 +159,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>${i.department || creator.department || '-'}</td>
                     <td>${i.section || creator.section || '-'}</td>
                     <td>${i.batch || creator.batch || '-'}</td>
-                    <td><span class="badge badge-${i.status.toLowerCase().replace(' ', '-')}">${i.status}</span></td>
-                    <td>
+                    <td><span class="badge badge-${statusBadge}">${i.status}</span></td>
+                    <td class="actions-col">
                         <div class="action-buttons">
-                            <button class="btn btn-secondary btn-sm" onclick="showIssueStatusModal('${i._id}', '${i.status}')">
-                                <i class="fas fa-sync"></i>
-                            </button>
-                            <button class="btn btn-danger btn-sm" onclick="deleteIssue('${i._id}')">
+                            ${updateStatusBtn}
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteIssue('${i._id}')" title="Remove issue">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
@@ -191,10 +202,12 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     window.deleteIssue = async (id) => {
-        if (confirm('Delete this issue permanently?')) {
+        if (confirm('Remove this issue? Students will see it as Deleted.')) {
             const res = await fetch(`${api()}/admin/issues/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
-            if (res.ok) loadIssues();
-            else alert('Failed to delete issue');
+            if (res.ok) {
+                loadIssues();
+                loadDashboardStats();
+            } else alert('Failed to delete issue');
         }
     };
 
@@ -244,9 +257,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- Issue Status Modal ---
-    window.showIssueStatusModal = (id, currentStatus) => {
+    window.showIssueStatusModal = (id) => {
+        const issue = allIssues.find(x => x._id === id);
+        if (!issue) return;
         document.getElementById('update-issue-id').value = id;
-        document.getElementById('update-issue-status').value = currentStatus;
+        const sel = document.getElementById('update-issue-status');
+        const opts = [...sel.options].map(o => o.value);
+        sel.value = opts.includes(issue.status) ? issue.status : 'Pending';
         document.getElementById('issue-status-modal').classList.add('active');
     };
 
@@ -266,6 +283,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) {
             hideIssueStatusModal();
             loadIssues();
+            loadDashboardStats();
         } else {
             const err = await res.json();
             alert(err.msg || 'Failed to update status');

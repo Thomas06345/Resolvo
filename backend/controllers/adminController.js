@@ -8,9 +8,11 @@ const crypto = require('crypto');
 exports.getDashboardStats = async (req, res) => {
     try {
         const totalUsers = await User.countDocuments();
-        const totalIssues = await Issue.countDocuments();
+        const totalIssues = await Issue.countDocuments({ status: { $ne: 'Deleted' } });
         const resolvedIssues = await Issue.countDocuments({ status: 'Resolved' });
-        const pendingIssues = await Issue.countDocuments({ status: { $ne: 'Resolved' } });
+        const pendingIssues = await Issue.countDocuments({
+            status: { $nin: ['Resolved', 'Deleted'] }
+        });
 
         res.json({
             totalUsers,
@@ -76,8 +78,18 @@ exports.getAllIssues = async (req, res) => {
 
 exports.deleteIssue = async (req, res) => {
     try {
-        await Issue.findByIdAndDelete(req.params.id);
-        res.json({ msg: 'Issue deleted' });
+        const issue = await Issue.findById(req.params.id);
+        if (!issue) return res.status(404).json({ msg: 'Issue not found' });
+        if (issue.status === 'Deleted') {
+            return res.status(400).json({ msg: 'Issue already removed' });
+        }
+        issue.status = 'Deleted';
+        issue.history.push({
+            action: 'Removed by administrator',
+            actor: req.user.id
+        });
+        await issue.save();
+        res.json({ msg: 'Issue marked as deleted', issue });
     } catch (err) {
         res.status(500).json({ msg: 'Server Error' });
     }
@@ -88,8 +100,15 @@ exports.updateIssueStatus = async (req, res) => {
     try {
         let issue = await Issue.findById(req.params.id);
         if (!issue) return res.status(404).json({ msg: 'Issue not found' });
+        if (issue.status === 'Deleted') {
+            return res.status(400).json({ msg: 'Cannot update a removed issue' });
+        }
+        if (status === 'Deleted') {
+            return res.status(400).json({ msg: 'Use delete to remove an issue' });
+        }
 
         issue.status = status;
+        issue.history.push({ action: `Status changed to ${status}`, actor: req.user.id });
         await issue.save();
         res.json(issue);
     } catch (err) {

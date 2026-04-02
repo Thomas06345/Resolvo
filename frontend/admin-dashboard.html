@@ -136,11 +136,12 @@
                             <option value="Pending">Pending</option>
                             <option value="In Progress">In Progress</option>
                             <option value="Resolved">Resolved</option>
+                            <option value="__to_admin__">To Admin</option>
                         </select>
                     </div>
                 </div>
                 <div class="table-container">
-                    <table class="data-table">
+                    <table class="data-table data-table-issues">
                         <thead>
                             <tr>
                                 <th>Title</th>
@@ -150,7 +151,7 @@
                                 <th>Section</th>
                                 <th>Batch</th>
                                 <th>Status</th>
-                                <th>Actions</th>
+                                <th class="actions-col">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="issues-table-body"></tbody>
@@ -246,6 +247,8 @@
                         <option value="Pending">Pending</option>
                         <option value="In Progress">In Progress</option>
                         <option value="Resolved">Resolved</option>
+                        <option value="Forwarded">Forwarded</option>
+                        <option value="Escalated">Escalated</option>
                     </select>
                 </div>
                 <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Update Status</button>
