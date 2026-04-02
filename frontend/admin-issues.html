@@ -85,31 +85,44 @@
     <script src="api-config.js"></script>
     <script src="dashboard.js"></script>
     <script>
+        let adminIssuesList = [];
+
         const loadAdminIssues = async () => {
             const token = localStorage.getItem('token');
             try {
                 const res = await fetch(`${window.API_BASE}/issues/admin`, { headers: { 'x-auth-token': token } });
-                const issues = await res.json();
-                
+                const raw = await res.json();
+                adminIssuesList = Array.isArray(raw) ? raw : (raw.issues || []);
+
                 const table = document.getElementById('admin-issues-table');
                 const searchInput = document.getElementById('admin-issue-search');
                 if (!table) return;
 
+                const classStr = (c) => c ? `${c.department || ''}-${c.section || ''}-${c.batch || ''}`.toLowerCase() : '';
+
                 const renderTable = (filteredIssues) => {
                     table.innerHTML = '';
+                    if (!filteredIssues.length) {
+                        table.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 3rem; color: var(--text-secondary);">No issues found.</td></tr>';
+                        return;
+                    }
                     filteredIssues.forEach(issue => {
-                        const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                        const statusClass = (issue.status || '').toLowerCase().replace(/ /g, '-');
+                        const idShort = String(issue._id || '').slice(0, 8);
+                        const reporter = issue.createdBy
+                            ? `${issue.createdBy.department || ''}-${issue.createdBy.section || ''}-${issue.createdBy.batch || ''}` || 'Student'
+                            : 'Student';
                         const row = document.createElement('tr');
                         
                         row.innerHTML = `
-                            <td><code style="color: var(--text-muted);">#${issue._id.substring(0, 8)}</code></td>
+                            <td><code style="color: var(--text-muted);">#${idShort}</code></td>
                             <td>
                                 <div style="font-weight: 600;">${issue.title}</div>
                                 <div style="font-size: 0.7rem; color: var(--text-muted);">
                                     <i class="fas fa-layer-group"></i> Level ${issue.escalationLevel || 1}
                                 </div>
                             </td>
-                            <td>${issue.createdBy ? issue.createdBy.class : 'Student'}</td>
+                            <td>${reporter}</td>
                             <td>${issue.category}</td>
                             <td><span class="badge badge-${statusClass}">${issue.status}</span></td>
                             <td>
@@ -122,23 +135,24 @@
                     });
                 };
 
-                renderTable(issues);
+                renderTable(adminIssuesList);
 
                 if (searchInput) {
-                    searchInput.addEventListener('input', (e) => {
+                    searchInput.oninput = (e) => {
                         const term = e.target.value.toLowerCase();
-                        const filtered = issues.filter(i => 
-                            i._id.toLowerCase().includes(term) ||
-                            i.title.toLowerCase().includes(term) || 
-                            (i.createdBy && i.createdBy.class.toLowerCase().includes(term)) ||
-                            i.status.toLowerCase().includes(term)
+                        const filtered = adminIssuesList.filter(i =>
+                            String(i._id || '').toLowerCase().includes(term) ||
+                            (i.title && i.title.toLowerCase().includes(term)) ||
+                            classStr(i.createdBy).includes(term) ||
+                            (i.status && i.status.toLowerCase().includes(term))
                         );
                         renderTable(filtered);
-                    });
+                    };
                 }
 
             } catch (err) { console.error(err); }
         };
+        window.loadAdminIssues = loadAdminIssues;
         document.addEventListener('DOMContentLoaded', loadAdminIssues);
     </script>
 </body>

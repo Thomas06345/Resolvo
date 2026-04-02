@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const user = JSON.parse(localStorage.getItem('user'));
     const token = localStorage.getItem('token');
+    const api = () => window.API_BASE || '/api';
 
     if (!user || user.role !== 'admin') {
         window.location.href = 'index.html';
@@ -62,17 +63,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function loadDashboardStats() {
-        const res = await fetch('/api/admin/stats', { headers: { 'x-auth-token': token } });
-        const stats = await res.json();
+        try {
+            const res = await fetch(`${api()}/admin/stats`, { headers: { 'x-auth-token': token } });
+            if (!res.ok) throw new Error('Stats request failed');
+            const stats = await res.json();
 
-        document.getElementById('admin-stat-users').textContent = stats.totalUsers || 0;
-        document.getElementById('admin-stat-issues').textContent = stats.totalIssues || 0;
-        document.getElementById('admin-stat-pending').textContent = stats.pendingIssues || 0;
-        document.getElementById('admin-stat-resolved').textContent = stats.resolvedIssues || 0;
+            document.getElementById('admin-stat-users').textContent = stats.totalUsers ?? 0;
+            document.getElementById('admin-stat-issues').textContent = stats.totalIssues ?? 0;
+            document.getElementById('admin-stat-pending').textContent = stats.pendingIssues ?? 0;
+            document.getElementById('admin-stat-resolved').textContent = stats.resolvedIssues ?? 0;
+        } catch (e) {
+            console.error(e);
+        }
     }
 
     async function loadUsers() {
-        const res = await fetch('/api/admin/users', { headers: { 'x-auth-token': token } });
+        const res = await fetch(`${api()}/admin/users`, { headers: { 'x-auth-token': token } });
         const users = await res.json();
         const tbody = document.getElementById('users-table-body');
         tbody.innerHTML = users.map(u => `
@@ -102,6 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Filters for Issues
     let allIssues = [];
+    const FILTER_TO_ADMIN = '__to_admin__';
     const filterDept = document.getElementById('filter-dept');
     const filterStatus = document.getElementById('filter-status');
 
@@ -110,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     async function loadIssues() {
-        const res = await fetch('/api/admin/issues', { headers: { 'x-auth-token': token } });
+        const res = await fetch(`${api()}/admin/issues`, { headers: { 'x-auth-token': token } });
         allIssues = await res.json();
         renderIssues(allIssues);
     }
@@ -120,15 +127,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const status = filterStatus.value;
 
         const filtered = issues.filter(i => {
-            return (dept === '' || i.department === dept) && 
-                   (status === '' || i.status === status);
+            if (dept !== '' && i.department !== dept) return false;
+            if (status === FILTER_TO_ADMIN) {
+                return Number(i.escalationLevel || 0) >= 3 && i.status !== 'Deleted';
+            }
+            if (status === '') return true;
+            return i.status === status;
         });
+
+        const allowStatusUpdate = filterStatus.value === FILTER_TO_ADMIN;
 
         const tbody = document.getElementById('issues-table-body');
         tbody.innerHTML = filtered.map(i => {
             const creator = i.createdBy || {};
             const classLabel = `${i.department || creator.department || 'N/A'}-${i.section || creator.section || 'N/A'}-${i.batch || creator.batch || 'N/A'}`;
             const anonymousId = `Anonymous (${classLabel})`;
+            const statusBadge = (i.status || '').toLowerCase().replace(/ /g, '-');
+            const updateStatusBtn = allowStatusUpdate
+                ? `<button type="button" class="btn btn-secondary btn-sm" onclick="showIssueStatusModal('${i._id}')" title="Update status">
+                        <i class="fas fa-sync"></i><span> Update status</span>
+                    </button>`
+                : '';
             
             return `
                 <tr>
@@ -140,13 +159,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>${i.department || creator.department || '-'}</td>
                     <td>${i.section || creator.section || '-'}</td>
                     <td>${i.batch || creator.batch || '-'}</td>
-                    <td><span class="badge badge-${i.status.toLowerCase().replace(' ', '-')}">${i.status}</span></td>
-                    <td>
+                    <td><span class="badge badge-${statusBadge}">${i.status}</span></td>
+                    <td class="actions-col">
                         <div class="action-buttons">
-                            <button class="btn btn-secondary btn-sm" onclick="showIssueStatusModal('${i._id}', '${i.status}')">
-                                <i class="fas fa-sync"></i>
-                            </button>
-                            <button class="btn btn-danger btn-sm" onclick="deleteIssue('${i._id}')">
+                            ${updateStatusBtn}
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteIssue('${i._id}')" title="Remove issue">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
@@ -157,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function loadInvites() {
-        const res = await fetch('/api/admin/invite-codes', { headers: { 'x-auth-token': token } });
+        const res = await fetch(`${api()}/admin/invite-codes`, { headers: { 'x-auth-token': token } });
         const invites = await res.json();
         const tbody = document.getElementById('invites-table-body');
         tbody.innerHTML = invites.map(i => `
@@ -178,23 +195,25 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Actions ---
     window.deleteUser = async (id) => {
         if (confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
-            const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
+            const res = await fetch(`${api()}/admin/users/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
             if (res.ok) loadUsers();
             else alert('Failed to delete user');
         }
     };
 
     window.deleteIssue = async (id) => {
-        if (confirm('Delete this issue permanently?')) {
-            const res = await fetch(`/api/admin/issues/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
-            if (res.ok) loadIssues();
-            else alert('Failed to delete issue');
+        if (confirm('Remove this issue? Students will see it as Deleted.')) {
+            const res = await fetch(`${api()}/admin/issues/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
+            if (res.ok) {
+                loadIssues();
+                loadDashboardStats();
+            } else alert('Failed to delete issue');
         }
     };
 
     window.deleteInvite = async (id) => {
         if (confirm('Delete this invite code?')) {
-            const res = await fetch(`/api/admin/invite-codes/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
+            const res = await fetch(`${api()}/admin/invite-codes/${id}`, { method: 'DELETE', headers: { 'x-auth-token': token } });
             if (res.ok) loadInvites();
             else alert('Failed to delete invite code');
         }
@@ -222,7 +241,7 @@ document.addEventListener('DOMContentLoaded', () => {
             batch: document.getElementById('edit-user-batch').value
         };
 
-        const res = await fetch(`/api/admin/users/${id}`, {
+        const res = await fetch(`${api()}/admin/users/${id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
             body: JSON.stringify(data)
@@ -238,9 +257,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- Issue Status Modal ---
-    window.showIssueStatusModal = (id, currentStatus) => {
+    window.showIssueStatusModal = (id) => {
+        const issue = allIssues.find(x => x._id === id);
+        if (!issue) return;
         document.getElementById('update-issue-id').value = id;
-        document.getElementById('update-issue-status').value = currentStatus;
+        const sel = document.getElementById('update-issue-status');
+        const opts = [...sel.options].map(o => o.value);
+        sel.value = opts.includes(issue.status) ? issue.status : 'Pending';
         document.getElementById('issue-status-modal').classList.add('active');
     };
 
@@ -251,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const id = document.getElementById('update-issue-id').value;
         const status = document.getElementById('update-issue-status').value;
 
-        const res = await fetch(`/api/admin/issues/${id}/status`, {
+        const res = await fetch(`${api()}/admin/issues/${id}/status`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
             body: JSON.stringify({ status })
@@ -260,6 +283,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) {
             hideIssueStatusModal();
             loadIssues();
+            loadDashboardStats();
         } else {
             const err = await res.json();
             alert(err.msg || 'Failed to update status');
@@ -284,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
             batch: document.getElementById('invite-batch').value
         };
 
-        const res = await fetch('/api/admin/invite-codes', {
+        const res = await fetch(`${api()}/admin/invite-codes`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
             body: JSON.stringify(data)

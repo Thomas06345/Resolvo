@@ -35,10 +35,11 @@ if (user && token) {
 }
 
 function redirectByRole(role) {
-    if (role === 'Student') window.location.href = 'student-dashboard.html';
-    else if (['Faculty', 'Faculty Advisor'].includes(role)) window.location.href = 'faculty-dashboard.html';
-    else if (role === 'HoD') window.location.href = 'hod-dashboard.html';
-    else if (role === 'Admin') window.location.href = 'admin-dashboard.html';
+    const r = (role || '').toLowerCase();
+    if (r === 'student') window.location.href = 'student-dashboard.html';
+    else if (r === 'faculty' || r === 'faculty advisor') window.location.href = 'faculty-dashboard.html';
+    else if (r === 'hod') window.location.href = 'hod-dashboard.html';
+    else if (r === 'admin') window.location.href = 'admin-dashboard.html';
 }
 
 // --- UI INITIALIZATION ---
@@ -201,17 +202,19 @@ const populateUserInfo = () => {
     // Populate
     if (nameDisplay) nameDisplay.textContent = user.name;
     if (roleDisplay) {
-        if (user.role === 'HoD') roleDisplay.textContent = 'Head of Department';
-        else if (user.role === 'Faculty' || user.role === 'Faculty Advisor') roleDisplay.textContent = 'Faculty Advisor';
+        const ur = (user.role || '').toLowerCase();
+        if (ur === 'hod') roleDisplay.textContent = 'Head of Department';
+        else if (ur === 'faculty' || ur === 'faculty advisor') roleDisplay.textContent = 'Faculty Advisor';
         else roleDisplay.textContent = user.role;
     }
     if (initialsDisplay) initialsDisplay.textContent = initials;
     if (welcomeMsg) welcomeMsg.textContent = `Welcome back, ${user.name.split(' ')[0]}!`;
     
     // Dynamic Role Title handling for generic pages
-    if (roleTitle && !currentPath.includes('dashboard')) { 
-        if (user.role === 'HoD') roleTitle.textContent = 'HoD Dashboard';
-        else if (user.role === 'Faculty' || user.role === 'Faculty Advisor') roleTitle.textContent = 'Faculty Dashboard';
+    if (roleTitle && !currentPath.includes('dashboard')) {
+        const ur = (user.role || '').toLowerCase();
+        if (ur === 'hod') roleTitle.textContent = 'HoD Dashboard';
+        else if (ur === 'faculty' || ur === 'faculty advisor') roleTitle.textContent = 'Faculty Dashboard';
         else roleTitle.textContent = `${user.role} Dashboard`;
     }
 };
@@ -241,9 +244,10 @@ function userWasLastForwarderOfIssue(issue, userId) {
 /** Level 1 → Faculty; Level 2 → HoD; Level 3 → Admin only. */
 function canMarkInProgressAtLevel(role, escalationLevel) {
     const esc = escalationLevel || 1;
-    if (['Faculty', 'Faculty Advisor'].includes(role)) return esc === 1;
-    if (role === 'HoD') return esc === 2;
-    if (role === 'Admin') return esc === 3;
+    const r = (role || '').toLowerCase();
+    if (r === 'faculty' || r === 'faculty advisor') return esc === 1;
+    if (r === 'hod') return esc === 2;
+    if (r === 'admin') return esc === 3;
     return false;
 }
 
@@ -301,8 +305,9 @@ const loadIssues = async () => {
             displayIssues = myIssues.slice(0, 3);
             updateStats(myIssues);
         } else {
-            displayIssues = data.slice(0, 5);
-            updateStats(data);
+            const list = Array.isArray(data) ? data : (data.issues || []);
+            displayIssues = list.slice(0, 5);
+            updateStats(list);
         }
 
         list.innerHTML = '';
@@ -384,7 +389,7 @@ const updateStats = (issues = []) => {
         pending: issues.filter(i => i.status === 'Pending').length,
         inProgress: issues.filter(i => i.status === 'In Progress').length,
         resolved: issues.filter(i => i.status === 'Resolved').length,
-        forwarded: issues.filter(i => i.status === 'Forwarded' || i.status === 'Escalated').length,
+        forwarded: issues.filter(i => (i.escalationLevel || 1) >= 2 || i.status === 'Forwarded' || i.status === 'Escalated').length,
         forwardedToMe: issues.filter(i => i.escalationLevel >= 2).length // Specifically for HoD
     };
 

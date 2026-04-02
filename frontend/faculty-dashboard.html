@@ -136,7 +136,8 @@
 
             try {
                 const res = await fetch(`${window.API_BASE}/issues/faculty`, { headers: { 'x-auth-token': token } });
-                const issues = await res.json();
+                const data = await res.json();
+                const issues = Array.isArray(data) ? data : (data.issues || []);
                 
                 const table = document.getElementById('faculty-issues-table');
                 const searchInput = document.getElementById('faculty-issue-search');
@@ -165,7 +166,8 @@
                             actions = `<span class="badge badge-hod"><i class="fas fa-building"></i> With HOD</span>`;
                         } else {
                             // Faculty can only manage if level is 1 (their level) or assigned to them
-                            const canManage = issue.escalationLevel === 1 || (issue.assignedTo && issue.assignedTo === user.id);
+                            const aid = issue.assignedTo && (typeof issue.assignedTo === 'object' ? (issue.assignedTo._id || issue.assignedTo.id) : issue.assignedTo);
+                            const canManage = issue.escalationLevel === 1 || (aid && String(aid) === String(user.id));
                             
                             if (canManage) {
                                 actions = `
@@ -206,9 +208,10 @@
                 if (searchInput) {
                     searchInput.addEventListener('input', (e) => {
                         const term = e.target.value.toLowerCase();
-                        const filtered = issues.filter(i => 
-                            i.title.toLowerCase().includes(term) || 
-                            (i.createdBy && i.createdBy.class.toLowerCase().includes(term)) ||
+                        const classStr = (c) => c ? `${c.department || ''}-${c.section || ''}-${c.batch || ''}`.toLowerCase() : '';
+                        const filtered = issues.filter(i =>
+                            i.title.toLowerCase().includes(term) ||
+                            classStr(i.createdBy).includes(term) ||
                             i.status.toLowerCase().includes(term) ||
                             i.category.toLowerCase().includes(term)
                         );

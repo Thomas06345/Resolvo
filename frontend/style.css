@@ -187,7 +187,9 @@ body.role-admin { --bg-sidebar: var(--primary-gradient); }
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-md);
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
     margin-top: 1rem;
 }
 
@@ -197,10 +199,23 @@ body.role-admin { --bg-sidebar: var(--primary-gradient); }
     text-align: left;
 }
 
+/* Wide issue grids (admin Issues Management): keep Status + Actions visible via horizontal scroll */
+.data-table.data-table-issues {
+    min-width: 900px;
+}
+
 /* Action Buttons */
 .action-buttons {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
+}
+
+.data-table th.actions-col,
+.data-table td.actions-col {
+    white-space: nowrap;
+    text-align: right;
 }
 
 .btn-sm {
@@ -263,6 +278,9 @@ body.role-admin { --bg-sidebar: var(--primary-gradient); }
 .badge-pending { background: var(--status-pending-bg); color: var(--status-pending-text); }
 .badge-in-progress { background: var(--status-progress-bg); color: var(--status-progress-text); }
 .badge-resolved { background: var(--status-resolved-bg); color: var(--status-resolved-text); }
+.badge-forwarded { background: #e0e7ff; color: #3730a3; }
+.badge-escalated { background: #fef3c7; color: #b45309; }
+.badge-deleted { background: var(--status-error-bg, #fee2e2); color: var(--status-error-text, #b91c1c); }
 
 .stat-icon-box.resolved { background: var(--status-resolved-bg); color: var(--status-resolved-text); }
 
@@ -894,6 +912,9 @@ button, input, select, textarea {
 .badge-pending { background: var(--status-pending-bg); color: var(--status-pending-text); }
 .badge-in-progress { background: var(--status-progress-bg); color: var(--status-progress-text); }
 .badge-resolved { background: var(--status-resolved-bg); color: var(--status-resolved-text); }
+.badge-forwarded { background: #e0e7ff; color: #3730a3; }
+.badge-escalated { background: #fef3c7; color: #b45309; }
+.badge-deleted { background: var(--status-error-bg, #fee2e2); color: var(--status-error-text, #b91c1c); }
 .badge-error { background: var(--status-error-bg); color: var(--status-error-text); }
 
 .issue-time {

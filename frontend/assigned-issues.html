@@ -95,11 +95,13 @@
         const loadAssignedIssues = async () => {
             const user = JSON.parse(localStorage.getItem('user'));
             const token = localStorage.getItem('token');
-            if (!user || !['Faculty', 'Faculty Advisor'].includes(user.role)) return;
+            const r = (user && user.role) ? user.role.toLowerCase() : '';
+            if (!user || !token || (r !== 'faculty' && r !== 'faculty advisor')) return;
 
             try {
                 const res = await fetch(`${window.API_BASE}/issues/faculty`, { headers: { 'x-auth-token': token } });
-                const classIssues = await res.json();
+                const data = await res.json();
+                const classIssues = Array.isArray(data) ? data : (data.issues || []);
                 
                 const table = document.getElementById('assigned-issues-table');
                 const searchInput = document.getElementById('issue-search');
@@ -130,7 +132,7 @@
                             } else {
                                 const uid = user && String(user.id || user._id || '');
                                 const showIP = typeof canShowInProgressForIssue === 'function'
-                                    && canShowInProgressForIssue(issue, user.role, uid);
+                                    && canShowInProgressForIssue(issue, r, uid);
                                 const ipBtn = showIP
                                     ? `<button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" onclick="updateIssueStatus('${issue._id}', 'In Progress')">
                                             <i class="fas fa-spinner"></i> In Progress
@@ -158,7 +160,7 @@
                                     <i class="fas fa-layer-group"></i> Level ${escLevel}
                                 </div>
                             </td>
-                            <td>${issue.createdBy ? issue.createdBy.class : 'Student'}</td>
+                            <td>${issue.createdBy ? `${issue.createdBy.department || ''}-${issue.createdBy.section || ''}-${issue.createdBy.batch || ''}` : 'Student'}</td>
                             <td><span class="badge" style="background: var(--bg-main); color: var(--text-secondary); border: 1px solid var(--border-color);">${issue.category}</span></td>
                             <td>
                                 <span class="badge badge-${statusClass}">${issue.status}</span>
@@ -175,9 +177,10 @@
                 if (searchInput) {
                     searchInput.addEventListener('input', (e) => {
                         const term = e.target.value.toLowerCase();
-                        const filtered = classIssues.filter(i => 
-                            i.title.toLowerCase().includes(term) || 
-                            (i.createdBy && i.createdBy.class.toLowerCase().includes(term)) ||
+                        const classStr = (c) => c ? `${c.department || ''}-${c.section || ''}-${c.batch || ''}`.toLowerCase() : '';
+                        const filtered = classIssues.filter(i =>
+                            i.title.toLowerCase().includes(term) ||
+                            classStr(i.createdBy).includes(term) ||
                             i.status.toLowerCase().includes(term)
                         );
                         renderTable(filtered);

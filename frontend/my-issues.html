@@ -107,13 +107,21 @@
                     if (myIssues && myIssues.length > 0) {
                         myList.innerHTML = '';
                         myIssues.forEach(issue => {
-                            const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                            const statusClass = issue.status.toLowerCase().replace(/ /g, '-');
                             const escLevel = issue.escalationLevel || 1;
-                            const forwardNote = escLevel >= 2
-                                ? (escLevel === 2
-                                    ? '<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.35rem;"><i class="fas fa-share"></i> Forwarded to HoD</div>'
-                                    : '<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.35rem;"><i class="fas fa-share"></i> Forwarded to Admin</div>')
-                                : '';
+                            const isDeleted = issue.status === 'Deleted';
+                            const forwardNote = isDeleted
+                                ? ''
+                                : (escLevel >= 2
+                                    ? (escLevel === 2
+                                        ? '<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.35rem;"><i class="fas fa-share"></i> Forwarded to HoD</div>'
+                                        : '<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.35rem;"><i class="fas fa-share"></i> Forwarded to Admin</div>')
+                                    : '');
+                            const deleteBtn = isDeleted
+                                ? ''
+                                : `<button class="btn btn-danger btn-sm" onclick="confirmDeleteIssue('${issue._id}')" style="background: #fee2e2; color: #ef4444; border: none;">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>`;
                             const div = document.createElement('div');
                             div.className = 'issue-row';
                             div.innerHTML = `
@@ -128,9 +136,7 @@
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 1rem;">
                                     <span class="badge badge-${statusClass}">${issue.status}</span>
-                                    <button class="btn btn-danger btn-sm" onclick="confirmDeleteIssue('${issue._id}')" style="background: #fee2e2; color: #ef4444; border: none;">
-                                        <i class="fas fa-trash-alt"></i>
-                                    </button>
+                                    ${deleteBtn}
                                 </div>
                             `;
                             myList.appendChild(div);
@@ -143,7 +149,7 @@
                     if (publicIssues.length > 0) {
                         publicList.innerHTML = '';
                         publicIssues.forEach(issue => {
-                            const statusClass = issue.status.toLowerCase().replace(' ', '-');
+                            const statusClass = issue.status.toLowerCase().replace(/ /g, '-');
                             const creator = issue.createdBy || {};
                             const classLabel = `${creator.department || 'Dept'}-${creator.section || 'Sec'}-${creator.batch || 'Batch'}`;
                             const hasVoted = issue.upvotedBy && issue.upvotedBy.includes(user.id);

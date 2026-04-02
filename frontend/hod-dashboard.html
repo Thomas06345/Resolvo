@@ -146,6 +146,7 @@
     <script>
         let allIssues = [];
         const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
 
         const loadHodIssues = async () => {
             try {
@@ -207,7 +208,8 @@
                     actions = '<span class="badge badge-admin"><i class="fas fa-shield-alt"></i> With Admin</span>';
                 } else {
                     // HoD can only manage if level is 2 (their level) or assigned to them
-                    const canManage = issue.escalationLevel === 2 || (issue.assignedTo && issue.assignedTo === user.id);
+                    const aid = issue.assignedTo && (typeof issue.assignedTo === 'object' ? (issue.assignedTo._id || issue.assignedTo.id) : issue.assignedTo);
+                    const canManage = issue.escalationLevel === 2 || (aid && String(aid) === String(user.id));
                     
                     if (canManage) {
                         if (issue.status === 'Pending') {
