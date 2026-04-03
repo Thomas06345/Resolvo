@@ -231,9 +231,41 @@ body.role-admin { --bg-sidebar: var(--primary-gradient); }
 
 .form-control-sm {
     padding: 0.4rem 0.8rem;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     border: 1px solid var(--border-color);
-    background: var(--bg-main);
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+/* Match faculty Issue Management search field; native selects need explicit colors + no OS chrome */
+select.form-control-sm {
+    padding: 0.55rem 2.25rem 0.55rem 0.85rem;
+    cursor: pointer;
+    line-height: 1.4;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+    background-size: 0.75rem;
+}
+
+.dark-mode select.form-control-sm {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+select.form-control-sm:focus {
+    outline: none;
+    border-color: var(--primary-purple);
+    box-shadow: 0 0 0 3px var(--input-focus);
+}
+
+select.form-control-sm option {
+    background: var(--bg-card);
+    color: var(--text-primary);
 }
 
 /* Profile Card */
@@ -460,6 +492,7 @@ body.role-admin { --bg-sidebar: var(--primary-gradient); }
 
 /* --- 🌙 DARK MODE OVERRIDES --- */
 .dark-mode {
+    color-scheme: dark;
     --bg-main: #0f172a;
     --bg-card: #1e293b;
     --text-primary: #f8fafc;
