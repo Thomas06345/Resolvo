@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>${u.department || '-'}</td>
                 <td>${u.section || '-'}</td>
                 <td>${u.batch || '-'}</td>
-                <td><code>${u.inviteCode || 'N/A'}</code></td>
+                <td><code>N/A</code></td>
                 <td>
                     <div class="action-buttons">
                         <button class="btn btn-secondary btn-sm" onclick="showEditUserModal('${u._id}', '${u.name}', '${u.department || ''}', '${u.section || ''}', '${u.batch || ''}')">

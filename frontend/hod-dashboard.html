@@ -149,19 +149,21 @@
         const user = JSON.parse(localStorage.getItem('user') || '{}');
 
         const loadHodIssues = async () => {
+            if (!user || (user.role || '').toLowerCase() !== 'hod') return;
             try {
-                const res = await fetch(`${window.API_BASE}/issues/hod`, { 
-                    headers: { 'x-auth-token': token } 
+                // Same pattern as faculty-dashboard: GET /issues returns all issues for this HoD's department only (server-side).
+                const res = await fetch(`${window.API_BASE}/issues`, {
+                    headers: { 'x-auth-token': token }
                 });
                 const data = await res.json();
-                allIssues = data.issues;
-                
-                // Update stats
-                document.getElementById('stat-dept-total').textContent = data.stats.total;
-                document.getElementById('stat-dept-pending').textContent = data.stats.pending;
-                document.getElementById('stat-dept-progress').textContent = data.stats.inProgress;
-                document.getElementById('stat-dept-resolved').textContent = data.stats.resolved;
-
+                if (!res.ok) {
+                    console.error(data.msg || 'Failed to load issues');
+                    return;
+                }
+                allIssues = Array.isArray(data) ? data : (data.issues || []);
+                if (typeof updateStats === 'function') {
+                    updateStats(allIssues);
+                }
                 renderIssues(allIssues);
             } catch (err) {
                 console.error(err);
