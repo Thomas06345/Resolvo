@@ -148,20 +148,37 @@
         const token = localStorage.getItem('token');
         const user = JSON.parse(localStorage.getItem('user') || '{}');
 
+        /** HoD widgets: self-contained so stats work even if dashboard.js globals are unavailable. */
+        const applyHodDeptStats = (issues) => {
+            const list = Array.isArray(issues) ? issues : [];
+            const pending = list.filter((i) => i.status === 'Pending').length;
+            const inProgress = list.filter((i) => i.status === 'In Progress').length;
+            const resolved = list.filter((i) => i.status === 'Resolved').length;
+            const set = (id, n) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(n);
+            };
+            set('stat-dept-total', list.length);
+            set('stat-dept-pending', pending);
+            set('stat-dept-progress', inProgress);
+            set('stat-dept-resolved', resolved);
+        };
+
         const loadHodIssues = async () => {
+            if (!user || (user.role || '').toLowerCase() !== 'hod') return;
             try {
-                const res = await fetch(`${window.API_BASE}/issues/hod`, { 
-                    headers: { 'x-auth-token': token } 
+                // GET /issues for HoD is scoped to this HoD's department on the server (issueController.getIssues).
+                const res = await fetch(`${window.API_BASE}/issues`, {
+                    headers: { 'x-auth-token': token }
                 });
                 const data = await res.json();
-                allIssues = data.issues;
-                
-                // Update stats
-                document.getElementById('stat-dept-total').textContent = data.stats.total;
-                document.getElementById('stat-dept-pending').textContent = data.stats.pending;
-                document.getElementById('stat-dept-progress').textContent = data.stats.inProgress;
-                document.getElementById('stat-dept-resolved').textContent = data.stats.resolved;
-
+                if (!res.ok) {
+                    console.error(data.msg || 'Failed to load issues');
+                    return;
+                }
+                const raw = Array.isArray(data) ? data : (data.issues || []);
+                allIssues = raw;
+                applyHodDeptStats(allIssues);
                 renderIssues(allIssues);
             } catch (err) {
                 console.error(err);

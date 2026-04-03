@@ -101,15 +101,24 @@ exports.getIssues = async (req, res) => {
                 ]
             }).populate('createdBy', 'department section batch').sort({ createdAt: -1 });
         } else if (role === 'hod') {
-            // HoD sees all issues in their department
-            const studentIds = await User.find({ department: req.user.department }).distinct('_id');
-            issues = await Issue.find({
-                status: { $ne: 'Deleted' },
-                $or: [
-                    { department: req.user.department },
-                    { createdBy: { $in: studentIds } }
-                ]
-            }).populate('createdBy', 'department section batch').sort({ createdAt: -1 });
+            // HoD sees all issues in their department (JWT may omit department on older tokens)
+            let hodDept = req.user.department;
+            if (!hodDept) {
+                const hodUser = await User.findById(req.user.id).select('department');
+                hodDept = hodUser && hodUser.department;
+            }
+            if (!hodDept) {
+                issues = [];
+            } else {
+                const studentIds = await User.find({ department: hodDept }).distinct('_id');
+                issues = await Issue.find({
+                    status: { $ne: 'Deleted' },
+                    $or: [
+                        { department: hodDept },
+                        { createdBy: { $in: studentIds } }
+                    ]
+                }).populate('createdBy', 'department section batch').sort({ createdAt: -1 });
+            }
         } else if (role === 'admin') {
             // Admin sees everything
             issues = await Issue.find().populate('createdBy', 'name email department section batch').sort({ createdAt: -1 });

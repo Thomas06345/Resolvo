@@ -15,7 +15,7 @@ if (!token && !isAuthPage) {
 
 // Role-based protection
 if (user && token) {
-    const role = user.role.toLowerCase();
+    const role = (user.role || '').toLowerCase();
     let targetPage = '';
     
     if (role === 'student') targetPage = 'student-dashboard.html';
@@ -127,7 +127,7 @@ const initSidebar = () => {
 
     // Dynamic Sidebar Items based on Role
     if (sidebarMenu && user) {
-        const role = user.role.toLowerCase();
+        const role = (user.role || '').toLowerCase();
         let menuHtml = '';
 
         if (role === 'student') {
@@ -286,7 +286,7 @@ const loadIssues = async () => {
     if (!list) return;
 
     try {
-        const role = user.role.toLowerCase();
+        const role = (user.role || '').toLowerCase();
         let endpoint = `${API_URL}/issues`;
         if (role === 'student') endpoint = `${API_URL}/issues/student`;
         else if (role === 'faculty' || role === 'faculty advisor') endpoint = `${API_URL}/issues/faculty`;
@@ -406,9 +406,13 @@ const updateStats = (issues = []) => {
     
     // For HoD & Faculty Specific Stats
     if (document.getElementById('stat-dept-total')) document.getElementById('stat-dept-total').innerText = stats.total;
+    if (document.getElementById('stat-dept-pending')) document.getElementById('stat-dept-pending').innerText = stats.pending;
+    if (document.getElementById('stat-dept-progress')) document.getElementById('stat-dept-progress').innerText = stats.inProgress;
     if (document.getElementById('stat-forwarded-to-me')) document.getElementById('stat-forwarded-to-me').innerText = stats.forwardedToMe;
     if (document.getElementById('stat-dept-resolved')) document.getElementById('stat-dept-resolved').innerText = stats.resolved;
 };
+
+window.updateStats = updateStats;
 
 const handleIssueSubmit = async (e) => {
     e.preventDefault();
