@@ -139,6 +139,20 @@
                 const data = await res.json();
                 const issues = Array.isArray(data) ? data : (data.issues || []);
                 
+                // Update stats if present
+                if (data.stats) {
+                    const set = (id, n) => {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = String(n);
+                    };
+                    set('stat-total', data.stats.total);
+                    set('stat-pending', data.stats.pending);
+                    set('stat-in-progress', data.stats.inProgress);
+                    // Faculty stat-forwarded counts Level 2+
+                    const forwardedCount = issues.filter(i => i.escalationLevel >= 2).length;
+                    set('stat-forwarded', forwardedCount);
+                }
+
                 const table = document.getElementById('faculty-issues-table');
                 const searchInput = document.getElementById('faculty-issue-search');
                 if (!table) return;

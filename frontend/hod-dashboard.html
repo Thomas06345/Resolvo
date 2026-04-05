@@ -179,19 +179,23 @@
                 }
                 
                 allIssues = data.issues || [];
-                // Use backend calculated stats if available, otherwise fallback to local calculation
-                if (data.stats) {
-                    const set = (id, n) => {
-                        const el = document.getElementById(id);
-                        if (el) el.textContent = String(n);
-                    };
-                    set('stat-dept-total', data.stats.total);
-                    set('stat-dept-pending', data.stats.pending);
-                    set('stat-dept-progress', data.stats.inProgress);
-                    set('stat-dept-resolved', data.stats.resolved);
-                } else {
-                    applyHodDeptStats(allIssues);
-                }
+                
+                // Update stats cards
+                const stats = data.stats || {
+                    total: allIssues.length,
+                    pending: allIssues.filter(i => i.status === 'Pending').length,
+                    inProgress: allIssues.filter(i => i.status === 'In Progress').length,
+                    resolved: allIssues.filter(i => i.status === 'Resolved').length
+                };
+
+                const set = (id, n) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = String(n);
+                };
+                set('stat-dept-total', stats.total);
+                set('stat-dept-pending', stats.pending);
+                set('stat-dept-progress', stats.inProgress);
+                set('stat-dept-resolved', stats.resolved);
                 
                 renderIssues(allIssues);
             } catch (err) {

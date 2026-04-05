@@ -166,23 +166,31 @@ exports.getStudentIssues = async (req, res) => {
 
 exports.getFacultyIssues = async (req, res) => {
     try {
-        // Same scope as getIssues for faculty: students in this class (dept/section/batch) or explicitly assigned to this faculty
-        const studentIds = await User.find({
-            department: req.user.department,
-            section: req.user.section,
-            batch: req.user.batch
-        }).distinct('_id');
+        // Faculty sees Level 1 issues in their specific department and section
+        let { department, section } = req.user;
+        
+        // Resilient fallback if department/section missing in JWT
+        if (!department || !section) {
+            const user = await User.findById(req.user.id).select('department section');
+            if (user) {
+                department = user.department;
+                section = user.section;
+            }
+        }
+
+        if (!department || !section) {
+            return res.json({ issues: [], stats: { total: 0, pending: 0, inProgress: 0, resolved: 0 } });
+        }
 
         const issues = await Issue.find({
-            status: { $ne: 'Deleted' },
-            $or: [
-                { assignedTo: req.user.id },
-                { createdBy: { $in: studentIds } }
-            ]
+            department: { $regex: new RegExp(`^${department.trim()}$`, 'i') },
+            section: { $regex: new RegExp(`^${section.trim()}$`, 'i') },
+            escalationLevel: 1
         })
-            .populate('createdBy', 'role department section batch')
-            .sort({ createdAt: -1 });
+        .populate('createdBy', 'role department section batch')
+        .sort({ createdAt: -1 });
 
+        // Calculate stats for Faculty
         const stats = {
             total: issues.length,
             pending: issues.filter(i => i.status === 'Pending').length,
@@ -200,12 +208,20 @@ exports.getFacultyIssues = async (req, res) => {
 exports.getHodIssues = async (req, res) => {
     try {
         // HoD sees issues at level 2+ in their department (with HoD, or forwarded to admin at level 3+)
-        const dept = req.user.department ? req.user.department.trim() : null;
-        console.log(`Fetching issues for HoD: ${req.user.id}, Dept: ${dept}`);
+        let dept = req.user.department;
+        
+        // Resilient fallback if department missing in JWT
+        if (!dept) {
+            const user = await User.findById(req.user.id).select('department');
+            dept = user && user.department;
+        }
 
         if (!dept) {
             return res.json({ issues: [], stats: { total: 0, pending: 0, inProgress: 0, resolved: 0 } });
         }
+
+        dept = dept.trim();
+        console.log(`Fetching issues for HoD: ${req.user.id}, Dept: ${dept}`);
 
         // Use case-insensitive regex for department matching to be safe
         const issues = await Issue.find({
