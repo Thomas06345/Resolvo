@@ -36,6 +36,20 @@ router.put('/status/:id', auth, issueController.updateStatus);
 // Delete an Issue
 router.delete('/:id', auth, issueController.deleteIssue);
 
+// Temporary Cleanup: Delete all issues
+router.delete('/cleanup/all', auth, async (req, res) => {
+    if (req.user.role.toLowerCase() !== 'admin') {
+        return res.status(401).json({ msg: 'Only Admin can perform cleanup' });
+    }
+    try {
+        const Issue = require('../models/Issue');
+        await Issue.deleteMany({});
+        res.json({ msg: 'All existing issues deleted for schema refresh' });
+    } catch (err) {
+        res.status(500).send('Server Error');
+    }
+});
+
 // Upvote an Issue
 router.post('/vote/:id', auth, issueController.voteIssue);
 

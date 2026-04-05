@@ -18,22 +18,23 @@ exports.createIssue = async (req, res) => {
         const student = await User.findById(req.user.id);
         if (!student) return res.status(404).json({ msg: 'User not found' });
 
-        // Debug log
-        console.log(`Creating issue for user: ${req.user.id}, Dept: ${student.department}, Section: ${student.section}, Batch: ${student.batch}`);
+        // Normalize department to uppercase
+        const deptUpper = student.department ? student.department.trim().toUpperCase() : 'N/A';
+        const sectionUpper = student.section ? student.section.trim().toUpperCase() : 'N/A';
 
         // Automatically assign to Faculty in the same department/section/batch
         let advisor = await User.findOne({
             role: 'faculty',
-            department: student.department,
-            section: student.section,
+            department: { $regex: new RegExp(`^${deptUpper}$`, 'i') },
+            section: { $regex: new RegExp(`^${sectionUpper}$`, 'i') },
             batch: student.batch
         });
 
-        // Fallback 1: The HoD of the department
+        // Fallback: The HoD of the department
         if (!advisor) {
             advisor = await User.findOne({
                 role: 'hod',
-                department: student.department
+                department: { $regex: new RegExp(`^${deptUpper}$`, 'i') }
             });
         }
 
@@ -43,17 +44,16 @@ exports.createIssue = async (req, res) => {
             category,
             imageUrl,
             createdBy: req.user.id,
-            department: student.department,
-            section: student.section,
+            department: deptUpper,
+            section: sectionUpper,
             batch: student.batch,
             assignedTo: advisor ? advisor._id : null,
-            escalationLevel: 1, // Default level for faculty review
+            escalationLevel: 1, // 1 = Faculty review
             visibility: visibility || 'public',
             history: [{ action: 'Created and auto-assigned', actor: req.user.id }]
         });
 
         const issue = await newIssue.save();
-        console.log(`Issue saved with ID: ${issue._id}, EscalationLevel: ${issue.escalationLevel}`);
         res.json(issue);
     } catch (err) {
         console.error('createIssue error:', err.message);
