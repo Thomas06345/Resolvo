@@ -16,7 +16,7 @@ const IssueSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['Pending', 'In Progress', 'Resolved', 'Forwarded', 'Escalated', 'Deleted'],
+        enum: ['Pending', 'In Progress', 'Resolved', 'Forwarded', 'Escalated', 'Escalated to HOD', 'Escalated to Admin', 'Deleted'],
         default: 'Pending',
     },
     createdBy: {

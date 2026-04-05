@@ -87,16 +87,22 @@ const initTheme = () => {
     const toggle = document.getElementById('dark-mode-toggle');
     const savedTheme = localStorage.getItem('theme') || 'light';
     
+    // Apply saved theme immediately
     if (savedTheme === 'dark') {
         body.classList.add('dark-mode');
         if (toggle) toggle.innerHTML = '<i class="fas fa-sun"></i>';
+    } else {
+        body.classList.remove('dark-mode');
+        if (toggle) toggle.innerHTML = '<i class="fas fa-moon"></i>';
     }
 
     if (toggle) {
         toggle.addEventListener('click', () => {
             const isDark = body.classList.toggle('dark-mode');
-            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            const newTheme = isDark ? 'dark' : 'light';
+            localStorage.setItem('theme', newTheme);
             toggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            console.log(`Theme changed to: ${newTheme}`);
         });
     }
 };

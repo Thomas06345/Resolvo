@@ -117,7 +117,8 @@
                         <option value="Pending">Pending</option>
                         <option value="In Progress">In Progress</option>
                         <option value="Resolved">Resolved</option>
-                        <option value="Forwarded">Forwarded</option>
+                        <option value="Escalated to HOD">Escalated to HOD</option>
+                        <option value="Escalated to Admin">Escalated to Admin</option>
                     </select>
                 </div>
             </div>
@@ -167,8 +168,8 @@
         const loadHodIssues = async () => {
             if (!user || (user.role || '').toLowerCase() !== 'hod') return;
             try {
-                // GET /issues for HoD is scoped to this HoD's department on the server (issueController.getIssues).
-                const res = await fetch(`${window.API_BASE}/issues`, {
+                // Use specific HoD endpoint which returns { issues, stats }
+                const res = await fetch(`${window.API_BASE}/issues/hod`, {
                     headers: { 'x-auth-token': token }
                 });
                 const data = await res.json();
@@ -176,9 +177,22 @@
                     console.error(data.msg || 'Failed to load issues');
                     return;
                 }
-                const raw = Array.isArray(data) ? data : (data.issues || []);
-                allIssues = raw;
-                applyHodDeptStats(allIssues);
+                
+                allIssues = data.issues || [];
+                // Use backend calculated stats if available, otherwise fallback to local calculation
+                if (data.stats) {
+                    const set = (id, n) => {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = String(n);
+                    };
+                    set('stat-dept-total', data.stats.total);
+                    set('stat-dept-pending', data.stats.pending);
+                    set('stat-dept-progress', data.stats.inProgress);
+                    set('stat-dept-resolved', data.stats.resolved);
+                } else {
+                    applyHodDeptStats(allIssues);
+                }
+                
                 renderIssues(allIssues);
             } catch (err) {
                 console.error(err);

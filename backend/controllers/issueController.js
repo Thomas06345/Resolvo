@@ -18,6 +18,9 @@ exports.createIssue = async (req, res) => {
         const student = await User.findById(req.user.id);
         if (!student) return res.status(404).json({ msg: 'User not found' });
 
+        // Debug log
+        console.log(`Creating issue for user: ${req.user.id}, Dept: ${student.department}, Section: ${student.section}, Batch: ${student.batch}`);
+
         // Automatically assign to Faculty in the same department/section/batch
         let advisor = await User.findOne({
             role: 'faculty',
@@ -44,15 +47,16 @@ exports.createIssue = async (req, res) => {
             section: student.section,
             batch: student.batch,
             assignedTo: advisor ? advisor._id : null,
-            escalationLevel: 1,
+            escalationLevel: 1, // Default level for faculty review
             visibility: visibility || 'public',
             history: [{ action: 'Created and auto-assigned', actor: req.user.id }]
         });
 
         const issue = await newIssue.save();
+        console.log(`Issue saved with ID: ${issue._id}, EscalationLevel: ${issue.escalationLevel}`);
         res.json(issue);
     } catch (err) {
-        console.error(err.message);
+        console.error('createIssue error:', err.message);
         res.status(500).send('Server Error');
     }
 };
@@ -196,13 +200,23 @@ exports.getFacultyIssues = async (req, res) => {
 exports.getHodIssues = async (req, res) => {
     try {
         // HoD sees issues at level 2+ in their department (with HoD, or forwarded to admin at level 3+)
+        const dept = req.user.department ? req.user.department.trim() : null;
+        console.log(`Fetching issues for HoD: ${req.user.id}, Dept: ${dept}`);
+
+        if (!dept) {
+            return res.json({ issues: [], stats: { total: 0, pending: 0, inProgress: 0, resolved: 0 } });
+        }
+
+        // Use case-insensitive regex for department matching to be safe
         const issues = await Issue.find({
-            department: req.user.department,
+            department: { $regex: new RegExp(`^${dept}$`, 'i') },
             escalationLevel: { $gte: 2 },
             status: { $ne: 'Deleted' }
         })
             .populate('createdBy', 'role department section batch')
             .sort({ createdAt: -1 });
+
+        console.log(`Found ${issues.length} issues for Dept: ${dept}`);
 
         // Calculate summary stats for HoD
         const stats = {
@@ -391,9 +405,11 @@ exports.escalateIssue = async (req, res) => {
         if (nextRole === 'HoD') {
             const hod = await User.findOne({ role: 'hod', department: issue.department });
             if (hod) issue.assignedTo = hod._id;
+            newStatus = 'Escalated to HOD';
         } else if (nextRole === 'Admin') {
             const admin = await User.findOne({ role: 'admin' });
             if (admin) issue.assignedTo = admin._id;
+            newStatus = 'Escalated to Admin';
         }
 
         issue.status = newStatus || 'Forwarded';
@@ -404,9 +420,10 @@ exports.escalateIssue = async (req, res) => {
         });
 
         await issue.save();
+        console.log(`Issue ${issue._id} escalated to Level ${issue.escalationLevel} by ${req.user.role}`);
         res.json(issue);
     } catch (err) {
-        console.error(err.message);
+        console.error('escalateIssue error:', err.message);
         res.status(500).send('Server Error');
     }
 };
