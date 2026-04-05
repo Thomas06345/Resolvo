@@ -63,75 +63,19 @@ exports.createIssue = async (req, res) => {
 
 exports.getIssues = async (req, res) => {
     try {
-        let issues;
-        const role = req.user.role.toLowerCase();
-
-        if (role === 'student') {
-            const myIssues = await Issue.find({ createdBy: req.user.id })
-                .populate('assignedTo', 'name role')
-                .sort({ createdAt: -1 });
-            
-            // Calculate stats for the student
-            const stats = {
-                total: myIssues.filter(i => i.status !== 'Deleted').length,
-                pending: myIssues.filter(i => i.status === 'Pending').length,
-                inProgress: myIssues.filter(i => i.status === 'In Progress').length,
-                resolved: myIssues.filter(i => i.status === 'Resolved').length
-            };
-
-            const publicIssues = await Issue.find({ 
-                visibility: 'public',
-                createdBy: { $ne: req.user.id },
-                status: { $ne: 'Deleted' },
-                title: { $regex: /^.{10,}$/ }
-            })
-            .populate('createdBy', 'department section batch') // Only show limited info for privacy
-            .sort({ votes: -1, createdAt: -1 });
-            
-            issues = { myIssues, publicIssues, stats };
-        } else if (role === 'faculty' || role === 'faculty advisor') {
-            // Faculty sees issues assigned to them OR Level 1 issues in their class
-            const studentIds = await User.find({ 
-                department: req.user.department, 
-                section: req.user.section,
-                batch: req.user.batch
-            }).distinct('_id');
-
-            issues = await Issue.find({
-                status: { $ne: 'Deleted' },
-                $or: [
-                    { assignedTo: req.user.id },
-                    { createdBy: { $in: studentIds } }
-                ]
-            }).populate('createdBy', 'department section batch').sort({ createdAt: -1 });
-        } else if (role === 'hod') {
-            // HoD sees all issues in their department (JWT may omit department on older tokens)
-            let hodDept = req.user.department;
-            if (!hodDept) {
-                const hodUser = await User.findById(req.user.id).select('department');
-                hodDept = hodUser && hodUser.department;
-            }
-            if (!hodDept) {
-                issues = [];
-            } else {
-                const studentIds = await User.find({ department: hodDept }).distinct('_id');
-                issues = await Issue.find({
-                    status: { $ne: 'Deleted' },
-                    $or: [
-                        { department: hodDept },
-                        { createdBy: { $in: studentIds } }
-                    ]
-                }).populate('createdBy', 'department section batch').sort({ createdAt: -1 });
-            }
-        } else if (role === 'admin') {
-            // Admin sees everything
-            issues = await Issue.find().populate('createdBy', 'name email department section batch').sort({ createdAt: -1 });
-        } else {
-            issues = await Issue.find({ assignedTo: req.user.id }).populate('createdBy', 'department section batch').sort({ createdAt: -1 });
-        }
+        const role = (req.user.role || '').toLowerCase();
+        if (role === 'student') return exports.getStudentIssues(req, res);
+        if (role === 'faculty' || role === 'faculty advisor') return exports.getFacultyIssues(req, res);
+        if (role === 'hod') return exports.getHodIssues(req, res);
+        if (role === 'admin') return exports.getAdminIssues(req, res);
+        
+        // Fallback for unknown roles
+        const issues = await Issue.find({ assignedTo: req.user.id })
+            .populate('createdBy', 'department section batch')
+            .sort({ createdAt: -1 });
         res.json(issues);
     } catch (err) {
-        console.error(err.message);
+        console.error('getIssues error:', err.message);
         res.status(500).send('Server Error');
     }
 };
@@ -166,10 +110,9 @@ exports.getStudentIssues = async (req, res) => {
 
 exports.getFacultyIssues = async (req, res) => {
     try {
-        // Faculty sees Level 1 issues in their specific department and section
         let { department, section } = req.user;
+        console.log(`[BACKEND] getFacultyIssues called for User: ${req.user.id}, Role: ${req.user.role}`);
         
-        // Resilient fallback if department/section missing in JWT
         if (!department || !section) {
             const user = await User.findById(req.user.id).select('department section');
             if (user) {
@@ -178,6 +121,8 @@ exports.getFacultyIssues = async (req, res) => {
             }
         }
 
+        console.log(`[BACKEND] Filtering Faculty issues for Dept: ${department}, Section: ${section}`);
+
         if (!department || !section) {
             return res.json({ issues: [], stats: { total: 0, pending: 0, inProgress: 0, resolved: 0 } });
         }
@@ -185,12 +130,14 @@ exports.getFacultyIssues = async (req, res) => {
         const issues = await Issue.find({
             department: { $regex: new RegExp(`^${department.trim()}$`, 'i') },
             section: { $regex: new RegExp(`^${section.trim()}$`, 'i') },
-            escalationLevel: 1
+            escalationLevel: 1,
+            status: { $ne: 'Deleted' }
         })
         .populate('createdBy', 'role department section batch')
         .sort({ createdAt: -1 });
 
-        // Calculate stats for Faculty
+        console.log(`[BACKEND] Found ${issues.length} issues for Faculty`);
+
         const stats = {
             total: issues.length,
             pending: issues.filter(i => i.status === 'Pending').length,
@@ -200,41 +147,38 @@ exports.getFacultyIssues = async (req, res) => {
 
         res.json({ issues, stats });
     } catch (err) {
-        console.error('getFacultyIssues error:', err.message);
+        console.error('[ERROR] getFacultyIssues:', err.message);
         res.status(500).send('Server Error');
     }
 };
 
 exports.getHodIssues = async (req, res) => {
     try {
-        // HoD sees issues at level 2+ in their department (with HoD, or forwarded to admin at level 3+)
         let dept = req.user.department;
+        console.log(`[BACKEND] getHodIssues called for User: ${req.user.id}, Role: ${req.user.role}`);
         
-        // Resilient fallback if department missing in JWT
         if (!dept) {
             const user = await User.findById(req.user.id).select('department');
             dept = user && user.department;
         }
 
+        console.log(`[BACKEND] Filtering HOD issues for Dept: ${dept}`);
+
         if (!dept) {
             return res.json({ issues: [], stats: { total: 0, pending: 0, inProgress: 0, resolved: 0 } });
         }
 
-        dept = dept.trim();
-        console.log(`Fetching issues for HoD: ${req.user.id}, Dept: ${dept}`);
-
-        // Use case-insensitive regex for department matching to be safe
+        const deptTrimmed = dept.trim();
         const issues = await Issue.find({
-            department: { $regex: new RegExp(`^${dept}$`, 'i') },
+            department: { $regex: new RegExp(`^${deptTrimmed}$`, 'i') },
             escalationLevel: { $gte: 2 },
             status: { $ne: 'Deleted' }
         })
             .populate('createdBy', 'role department section batch')
             .sort({ createdAt: -1 });
 
-        console.log(`Found ${issues.length} issues for Dept: ${dept}`);
+        console.log(`[BACKEND] Found ${issues.length} issues for HOD in Dept: ${deptTrimmed}`);
 
-        // Calculate summary stats for HoD
         const stats = {
             total: issues.length,
             pending: issues.filter(i => i.status === 'Pending').length,
@@ -244,7 +188,7 @@ exports.getHodIssues = async (req, res) => {
 
         res.json({ issues, stats });
     } catch (err) {
-        console.error('getHodIssues error:', err.message);
+        console.error('[ERROR] getHodIssues:', err.message);
         res.status(500).send('Server Error');
     }
 };
