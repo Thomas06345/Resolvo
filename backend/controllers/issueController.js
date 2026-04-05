@@ -419,13 +419,19 @@ exports.escalateIssue = async (req, res) => {
 
         // Assign to next authority if possible
         if (nextRole === 'HoD') {
-            const hod = await User.findOne({ role: 'hod', department: issue.department });
+            const deptUpper = issue.department.trim().toUpperCase();
+            const hod = await User.findOne({ 
+                role: 'hod', 
+                department: { $regex: new RegExp(`^${deptUpper}$`, 'i') } 
+            });
             if (hod) issue.assignedTo = hod._id;
-            newStatus = 'Escalated to HOD';
+            newStatus = 'Forwarded to HOD';
+            console.log(`[ESCALATION] Issue ${issue._id} (Dept: ${deptUpper}) forwarding to HOD: ${hod ? hod._id : 'NOT_FOUND'}`);
         } else if (nextRole === 'Admin') {
             const admin = await User.findOne({ role: 'admin' });
             if (admin) issue.assignedTo = admin._id;
-            newStatus = 'Escalated to Admin';
+            newStatus = 'Forwarded to Admin';
+            console.log(`[ESCALATION] Issue ${issue._id} forwarding to Admin: ${admin ? admin._id : 'NOT_FOUND'}`);
         }
 
         issue.status = newStatus || 'Forwarded';
@@ -436,10 +442,10 @@ exports.escalateIssue = async (req, res) => {
         });
 
         await issue.save();
-        console.log(`Issue ${issue._id} escalated to Level ${issue.escalationLevel} by ${req.user.role}`);
+        console.log(`[SUCCESS] Issue ${issue._id} escalated to Level ${issue.escalationLevel}, Status: ${issue.status}`);
         res.json(issue);
     } catch (err) {
-        console.error('escalateIssue error:', err.message);
+        console.error('[ERROR] escalateIssue:', err.message);
         res.status(500).send('Server Error');
     }
 };

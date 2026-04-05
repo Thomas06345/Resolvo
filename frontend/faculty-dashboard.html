@@ -254,12 +254,24 @@
         };
 
         window.escalateIssue = async (id) => {
+            console.log(`[FRONTEND] Forwarding issue: ${id}`);
             if (confirm('Forward this issue to HoD?')) {
-                const res = await fetch(`${window.API_BASE}/issues/escalate/${id}`, {
-                    method: 'PUT',
-                    headers: { 'x-auth-token': token }
-                });
-                if (res.ok) loadFacultyIssues();
+                try {
+                    const res = await fetch(`${window.API_BASE}/issues/escalate/${id}`, {
+                        method: 'PUT',
+                        headers: { 'x-auth-token': token }
+                    });
+                    if (res.ok) {
+                        console.log(`[SUCCESS] Issue ${id} forwarded to HOD`);
+                        loadFacultyIssues(); // Refresh the list
+                    } else {
+                        const data = await res.json();
+                        console.error(`[ERROR] Forwarding failed: ${data.msg}`);
+                        alert(data.msg || 'Failed to forward issue');
+                    }
+                } catch (err) {
+                    console.error('[ERROR] Escalate fetch:', err);
+                }
             }
         };
 
